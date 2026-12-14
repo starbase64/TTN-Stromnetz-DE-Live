@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.3/TTN-Stromnetz-DE-Live-1.3.apk) · Version 1.3 · Test build / Testversion
+[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.4/TTN-Stromnetz-DE-Live-1.4.apk) · Version 1.4 · Signed release / Signierte Version
 
 An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -30,13 +30,9 @@ Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen
 
 ## Build / Selbst bauen
 
-Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, Gradle 8.9, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.3.apk`. Updates require the same signing key as the installed APK.
+Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, Gradle 8.9, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.4.apk`. Updates require the same signing key as the installed APK.
 
 Unter Linux mit eigenem Signaturschlüssel wie oben bauen. Die App benötigt den Internetzugriff. Zuletzt empfangene Werte speichert sie lokal.
-
-GitHub Actions also produces a test-signed APK per build. Each CI build uses a temporary key. For updates that retain local data, use a persistent signing key for your own release builds.
-
-GitHub Actions erstellt pro Build eine APK mit temporärer Testsignatur. Für dauerhaft aktualisierbare Releases ist ein eigener, aufbewahrter Signaturschlüssel erforderlich.
 
 ## Europe / Europa
 
@@ -51,3 +47,11 @@ Open News from Germany or Europe. The app checks six German RSS feeds hourly whi
 Der Nachrichtenbereich entspricht dem Home-Assistant-Dashboard 4.2. Er lädt die RSS-Feeds auf dem Handy, speichert gelesene Feeddaten für Ausfälle und zeigt zu jeder Meldung die Quelle. Die deutsche Ansicht zeigt Originaltitel, die englische übersetzt Überschriften auf dem Gerät.
 
 Sources / Quellen: [pv magazine](https://www.pv-magazine.de/), [Solarserver](https://www.solarserver.de/), [Balkon.Solar](https://balkon.solar/), [Erneuerbare Energien](https://www.erneuerbareenergien.de/), [Bundesnetzagentur](https://www.bundesnetzagentur.de/) (press releases and Große Beschlusskammer).
+
+## Weather and GitHub updates / Wetter und GitHub-Updates
+
+The weather map is based on the Home Assistant dashboard 4.4. It shows model forecasts from [Open-Meteo](https://open-meteo.com/) for 84 reference locations, including clouds, precipitation, wind and solar irradiance. Tap a country or city for the 24-hour outlook. Weather data is rounded and visualised under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Country outlines are based on Natural Earth.
+
+Der Wettertab lädt Open-Meteo direkt auf dem Gerät. Die App prüft beim Öffnen höchstens einmal täglich nach erfolgreicher Prüfung das neueste stabile GitHub-Release. „Updates“ startet die Prüfung jederzeit. Bei einer neueren Version öffnet „APK herunterladen“ den offiziellen GitHub-Download. Anschließend die heruntergeladene Datei öffnen und die Installation in Android bestätigen.
+
+Version 1.4 starts the persistent signing identity. Uninstall earlier test builds once before installing 1.4. Future releases use the same signing identity for in-place updates. Release builds on main require the ANDROID_RELEASE_SIGNING repository secret.

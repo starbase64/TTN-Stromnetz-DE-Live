@@ -12,6 +12,7 @@ import java.util.*;
 public final class MainActivity extends Activity {
     private WebView web;
     private static final String ORIGIN="https://appassets.androidplatform.net/";
+    private static final String WEATHER_FIELDS="&current=temperature_2m,apparent_temperature,weather_code,cloud_cover,wind_speed_10m,relative_humidity_2m,precipitation,snowfall,is_day&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m,shortwave_radiation&timeformat=unixtime&forecast_hours=26";
     private String endpoint(String id) throws IOException {
         String ec="https://api.energy-charts.info/v2/";
         LocalDate day=LocalDate.now(ZoneId.of("Europe/Berlin"));
@@ -36,6 +37,11 @@ public final class MainActivity extends Activity {
             return ec+(parts[1].equals("gen")?"public_power":"cbpf")+"?country="+country+"&start="+(now-28800)+"&end="+now;
         }
         switch(id) {
+            case "github-release": return "https://api.github.com/repos/starbase64/TTN-Stromnetz-DE-Live/releases/latest";
+            case "wx0": return "https://api.open-meteo.com/v1/forecast?latitude=52.52,53.55,50.94,48.14,50.11,48.86,43.3,44.84,41.9,45.46,38.12,40.42,41.39,37.39,38.72,41.15,51.51,55.95,53.48,53.35,51.9,52.37,51.92,50.85&longitude=13.41,9.99,6.96,11.58,8.68,2.35,5.37,-0.58,12.5,9.19,13.36,-3.7,2.17,-5.99,-9.14,-8.61,-0.13,-3.19,-2.24,-6.26,-8.47,4.9,4.48,4.35"+WEATHER_FIELDS;
+            case "wx1": return "https://api.open-meteo.com/v1/forecast?latitude=51.22,48.21,47.27,46.95,47.38,46.2,52.23,50.06,54.35,50.08,49.2,48.15,48.72,47.5,47.53,55.68,56.16,59.91,60.39,69.65,59.33,57.71,67.86,60.17&longitude=4.4,16.37,11.4,7.45,8.54,6.14,21.01,19.94,18.65,14.43,16.61,17.11,21.26,19.04,21.63,12.57,10.2,10.75,5.32,18.96,18.07,11.97,20.23,24.94"+WEATHER_FIELDS;
+            case "wx2": return "https://api.open-meteo.com/v1/forecast?latitude=66.5,59.44,58.38,56.95,56.51,54.69,55.71,44.43,46.77,42.7,43.21,37.98,40.64,46.05,46.56,45.81,43.51,44.81,43.32,49.61,64.15,43.86,42.44,41.33&longitude=25.73,24.75,26.73,24.11,21.01,25.28,21.13,26.1,23.59,23.32,27.91,23.73,22.94,14.51,15.65,15.98,16.44,20.46,21.9,6.13,-21.94,18.41,19.26,19.82"+WEATHER_FIELDS;
+            case "wx3": return "https://api.open-meteo.com/v1/forecast?latitude=42,50.45,49.84,47.01,53.9,39.93,41.01,42.66,55.75,42.51,47.14,35.9&longitude=21.43,30.52,24.03,28.86,27.57,32.86,28.98,21.16,37.62,1.52,9.52,14.51"+WEATHER_FIELDS;
             case "feed-pv": return "https://www.pv-magazine.de/feed/";
             case "feed-solar": return "https://www.solarserver.de/feed/";
             case "feed-bk2": return "https://balkon.solar/feed/";
@@ -58,7 +64,7 @@ public final class MainActivity extends Activity {
     }
     private InputStream data(String id) throws IOException {
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint(id)).openConnection();
-        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.3 (Android)");
+        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.4 (Android)");
         c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setUseCaches(false);
         c.setInstanceFollowRedirects(id.startsWith("feed-"));
         try {
@@ -91,7 +97,7 @@ public final class MainActivity extends Activity {
             try{
                 if(!url.startsWith(ORIGIN)) throw new IOException();
                 String file=r.getUrl().getPath().substring(1);
-                boolean page=file.equals("index.html") || file.equals("en.html") || file.equals("europa.html") || file.equals("europe.html") || file.equals("news.html") || file.equals("nachrichten.html");
+                boolean page=file.equals("index.html") || file.equals("en.html") || file.equals("europa.html") || file.equals("europe.html") || file.equals("weather.html") || file.equals("wetter.html") || file.equals("news.html") || file.equals("nachrichten.html");
                 InputStream in=page?getAssets().open(file):data(file);
                 return new WebResourceResponse(page?"text/html":"text/plain","utf-8",200,"OK",Collections.singletonMap("Cache-Control","no-store"),in);
             }catch(RateLimit e){
@@ -128,6 +134,8 @@ public final class MainActivity extends Activity {
     private com.google.mlkit.nl.translate.Translator translator;
     private com.google.android.gms.tasks.Task<Void> model;
     private final class Region {
+        @JavascriptInterface public void weather(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"wetter.html":"weather.html")));}
+        @JavascriptInterface public void updates(){runOnUiThread(()->checkUpdates(true));}
         @JavascriptInterface public void news(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"nachrichten.html":"news.html")));}
         @JavascriptInterface public void returnToDashboard(){runOnUiThread(()->openRegion(getPreferences(MODE_PRIVATE).getBoolean("europe",false)));}
         @JavascriptInterface public void translate(String title){
@@ -151,6 +159,56 @@ public final class MainActivity extends Activity {
                 openRegion(europe);
             });
         }
+    }
+    private static final String RELEASES = "https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/";
+    private boolean checkingUpdates;
+    private static int compareVersions(String a, String b) {
+        String[] x=a.split("\\."), y=b.split("\\.");
+        for(int i=0;i<Math.max(x.length,y.length);i++){
+            int n=Integer.compare(i<x.length?Integer.parseInt(x[i]):0,i<y.length?Integer.parseInt(y[i]):0);
+            if(n!=0)return n;
+        }
+        return 0;
+    }
+    private void checkUpdates(boolean manual) {
+        long now=System.currentTimeMillis();
+        if(checkingUpdates || (!manual && now-getPreferences(MODE_PRIVATE).getLong("releaseChecked",0)<86400000L))return;
+        checkingUpdates=true;
+        new Thread(()->{
+            try {
+                String installed=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+                org.json.JSONObject release;
+                try(InputStream in=data("github-release");Scanner scan=new Scanner(in,"UTF-8").useDelimiter("\\A")){
+                    release=new org.json.JSONObject(scan.next());
+                }
+                String tag=release.getString("tag_name");
+                if(!tag.matches("v[0-9]{1,6}(\\.[0-9]{1,6}){1,2}") || release.optBoolean("draft") || release.optBoolean("prerelease"))throw new IOException();
+                String version=tag.substring(1);
+                boolean newer=compareVersions(version,installed)>0;
+                String name="TTN-Stromnetz-DE-Live-"+version+".apk", url=RELEASES+tag+"/"+name;
+                boolean found=false;
+                org.json.JSONArray assets=release.getJSONArray("assets");
+                for(int i=0;i<assets.length();i++){
+                    org.json.JSONObject asset=assets.getJSONObject(i);
+                    if(name.equals(asset.optString("name")) && url.equals(asset.optString("browser_download_url")))found=true;
+                }
+                if(newer && !found)throw new IOException();
+                runOnUiThread(()->{
+                    checkingUpdates=false;
+                    if(isFinishing()||isDestroyed())return;
+                    getPreferences(MODE_PRIVATE).edit().putLong("releaseChecked",now).apply();
+                    if(!newer){if(manual)message("Version "+installed+" is up to date","Version "+installed+" ist aktuell");return;}
+                    if(!hasWindowFocus()&&!manual){getPreferences(MODE_PRIVATE).edit().remove("releaseChecked").apply();return;}
+                    new android.app.AlertDialog.Builder(this).setTitle(german()?"Update verfügbar":"Update available")
+                        .setMessage(installed+" → "+version+"\nGitHub · TTN Stromnetz DE Live")
+                        .setNegativeButton(german()?"Später":"Later",null)
+                        .setPositiveButton(german()?"APK herunterladen":"Download APK",(dialog,which)->{
+                            try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
+                            catch(android.content.ActivityNotFoundException ex){message("No browser available","Kein Browser verfügbar");}
+                        }).show();
+                });
+            }catch(Exception ex){runOnUiThread(()->{checkingUpdates=false;if(manual&&!isDestroyed())message("Could not check GitHub for updates","Update-Prüfung bei GitHub fehlgeschlagen");});}
+        },"release-check").start();
     }
     private boolean german() {
         return "de".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
@@ -201,6 +259,6 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.backApp && backApp()",v->{if(!"true".equals(v))finish();});
     }
     @Override protected void onPause(){web.onPause();web.pauseTimers();super.onPause();}
-    @Override protected void onResume(){super.onResume();web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
+    @Override protected void onResume(){super.onResume();checkUpdates(false);web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
     @Override protected void onDestroy(){if(translator!=null)translator.close();web.destroy();super.onDestroy();}
 }

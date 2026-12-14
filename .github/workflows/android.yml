@@ -1,9 +1,9 @@
 name: Android build
 on: [push, workflow_dispatch]
 permissions:
-  contents: write
+  contents: read
 jobs:
-  apk:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,21 +13,45 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
-      - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Build and verify test APK
-        env:
-          KEYSTORE: ${{ runner.temp }}/test.p12
-          STOREPASS: android
-        run: |
-          keytool -genkeypair -keystore "$KEYSTORE" -storepass:env STOREPASS -alias test -keyalg RSA -keysize 3072 -dname "CN=TTN CI test" -validity 3650
-          bash build.sh
+          gradle-version: '8.9'
+      - run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          python3 localize.py
+          gradle assembleRelease
+          cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: TTN-Stromnetz-DE-Live-1.3-test
-          path: out/TTN-Stromnetz-DE-Live-1.3.apk
-      - name: Publish requested version
-        if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.3]')
+          name: unsigned
+          path: unsigned.apk
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - name: Sign release
+        env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          version=$("$bt/aapt" dump badging unsigned.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
+          file="TTN-Stromnetz-DE-Live-$version.apk"
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out "$file" unsigned.apk
+          "$bt/apksigner" verify --verbose --print-certs "$file"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Publish signed APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create v1.3 out/TTN-Stromnetz-DE-Live-1.3.apk --target "$GITHUB_SHA" --title "TTN Stromnetz DE Live 1.3" --notes "Energy news and on-device English headline translation. Test-signed Android APK."
+        run: gh release create "v$VERSION" "TTN-Stromnetz-DE-Live-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN Stromnetz DE Live $VERSION" --generate-notes

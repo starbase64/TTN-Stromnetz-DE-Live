@@ -198,3 +198,34 @@ Abruf überfällig · Timer prüfen|News update pending
 Einzelne Quellen sind nicht erreichbar. Letzter verfügbarer Stand wird angezeigt.|Some sources are unavailable. Showing the latest available headlines.
 TTN Stromnetz DE Live|TTN Stromnetz DE Live
 Erneuerbare Energien|Erneuerbare Energien
+Wetter|Weather
+Wetter in Europa|Weather in Europe
+Land auswählen|Select a country
+Wolken|Clouds
+Niederschlag|Precipitation
+Je Land ein Referenzort · Symbole zeigen Modellwetter, kein Radarbild.|One reference location per country. Symbols show modelled weather.
+Temperatur|Temperature
+Regen oder Schnee · Wahrscheinlichkeit je Stunde|Hourly probability of rain or snow
+Wetterdaten|Weather data
+gerundet und visualisiert · Karte|rounded and visualised · map
+Land|Country
+Bewölkung|Cloud cover
+Globalstrahlung|Solar irradiance
+letzte volle Stunde|last full hour
+Europakarte|Map of Europe
+Orte|Locations
+Wetterdaten älter als zwei Stunden.|Weather data is more than two hours old.
+Für diesen Ort fehlen noch Daten. Der erste Abruf erfolgt in Gruppen.|Waiting for this location. Data loads in batches.
+Letzter verfügbarer Stand · Aktualisierung ausstehend|Latest available reading · update pending
+Schnee|Snow
+Regen|Rain
+Gewitter|Thunderstorm
+Nebel|Fog
+Bedeckt|Overcast
+Sonnig|Sunny
+Klar|Clear
+Teils bewölkt|Partly cloudy
+Gefühlt|Feels like
+Luftfeuchte|Humidity
+Vorhersage fehlt|Forecast unavailable
+Mittel der letzten vollen Stunde|Average for the last full hour
