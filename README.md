@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/raw/refs/heads/main/downloads/TTN-Stromnetz-DE-Live-1.2.apk) · Version 1.2 · Test build / Testversion
+[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.3/TTN-Stromnetz-DE-Live-1.3.apk) · Version 1.3 · Test build / Testversion
 
 An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -30,7 +30,7 @@ Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen
 
 ## Build / Selbst bauen
 
-Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.2.apk`. Updates require the same signing key as the installed APK.
+Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, Gradle 8.9, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.3.apk`. Updates require the same signing key as the installed APK.
 
 Unter Linux mit eigenem Signaturschlüssel wie oben bauen. Die App benötigt den Internetzugriff. Zuletzt empfangene Werte speichert sie lokal.
 
@@ -43,3 +43,11 @@ GitHub Actions erstellt pro Build eine APK mit temporärer Testsignatur. Für da
 Switch between Germany and Europe at the top. The app remembers your choice. The Europe map covers 28 selected countries and fetches Energy-Charts data directly on the phone as you use the view. Tap a country for details. Coverage counts indicate how many countries contribute to each total. Continental grid frequency is measured in Germany.
 
 Oben zwischen Deutschland und Europa wechseln. Die Europaansicht lädt 28 ausgewählte Länder schrittweise direkt auf dem Handy und merkt sich die Auswahl. Länder antippen für Strommix, Last und zonale Preise. Die Gesamtwerte nennen die jeweils enthaltene Länderzahl. Grundlage ist die Europaansicht des Stromnetz-Home-Assistant-Dashboards 4.1 mit vereinfachten Ländergrenzen von [Natural Earth](https://www.naturalearthdata.com/). Stromdaten stammen von [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/).
+
+## News / Nachrichten
+
+Open News from Germany or Europe. The app checks six German RSS feeds hourly while the news view is active. Search and filter articles about the grid, solar, plug-in solar, storage, energy markets and policy. English devices translate visible headlines locally with Google ML Kit after the model downloads. German devices show original titles. Links always open the publisher's article in the browser.
+
+Der Nachrichtenbereich entspricht dem Home-Assistant-Dashboard 4.2. Er lädt die RSS-Feeds auf dem Handy, speichert gelesene Feeddaten für Ausfälle und zeigt zu jeder Meldung die Quelle. Die deutsche Ansicht zeigt Originaltitel, die englische übersetzt Überschriften auf dem Gerät.
+
+Sources / Quellen: [pv magazine](https://www.pv-magazine.de/), [Solarserver](https://www.solarserver.de/), [Balkon.Solar](https://balkon.solar/), [Erneuerbare Energien](https://www.erneuerbareenergien.de/), [Bundesnetzagentur](https://www.bundesnetzagentur.de/) (press releases and Große Beschlusskammer).

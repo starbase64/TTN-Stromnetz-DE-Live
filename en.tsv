@@ -168,3 +168,33 @@ Grau ohne Meldung|Grey means no data
 Keine aktuellen Werte · Länder werden schrittweise geladen|No current readings · Loading countries progressively
 Messung DE|Measured in Germany
 Keine aktuelle Messung|No recent reading
+Nachrichten|News
+Energie-Nachrichten|Energy news
+Stündlicher Abruf|Hourly refresh
+Meldungen suchen|Search news
+Titel oder Quelle suchen …|Search headlines or sources …
+Neueste Meldungen|Latest headlines
+Nachrichten werden geladen …|Loading news …
+Weitere Meldungen laden|Show more
+Recht &amp; Politik|Law &amp; policy
+Die Themen werden automatisch zugeordnet. Ein Entwurf oder eine Konsultation ist noch kein geltendes Recht.|Topics are assigned automatically. Drafts and consultations are proposals.
+Quellen &amp; Abrufstatus|Sources &amp; feed status
+Stündlicher Abruf in der geöffneten Nachrichtenansicht. Bei Ausfällen bleiben frühere Meldungen sichtbar. Jeder Titel führt zum Originalbeitrag.|Feeds refresh hourly while news is open. Cached articles remain available if a source is offline. Tap a headline to open the original article.
+Alle|All
+Steckersolar|Plug-in solar
+Photovoltaik|Photovoltaics
+Stromnetz|Power grid
+Recht & Politik|Law & policy
+Strommarkt|Electricity market
+Energiewende|Energy transition
+Behörden|Public authorities
+Originalbeitrag öffnen|Open original article
+Keine passende Meldung im aktuellen Bestand.|No matching headlines.
+Keine passenden Meldungen.|No matching articles.
+Ausfall|Unavailable
+Letzter Erfolg|Last success
+Noch kein erfolgreicher Abruf|No successful retrieval yet
+Abruf überfällig · Timer prüfen|News update pending
+Einzelne Quellen sind nicht erreichbar. Letzter verfügbarer Stand wird angezeigt.|Some sources are unavailable. Showing the latest available headlines.
+TTN Stromnetz DE Live|TTN Stromnetz DE Live
+Erneuerbare Energien|Erneuerbare Energien

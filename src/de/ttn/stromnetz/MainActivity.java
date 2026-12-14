@@ -36,6 +36,12 @@ public final class MainActivity extends Activity {
             return ec+(parts[1].equals("gen")?"public_power":"cbpf")+"?country="+country+"&start="+(now-28800)+"&end="+now;
         }
         switch(id) {
+            case "feed-pv": return "https://www.pv-magazine.de/feed/";
+            case "feed-solar": return "https://www.solarserver.de/feed/";
+            case "feed-bk2": return "https://balkon.solar/feed/";
+            case "feed-ere": return "https://www.erneuerbareenergien.de/rss_feed/ere-rss-feed-meldungen";
+            case "feed-press": return "https://www.bundesnetzagentur.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed_Pressemitteilungen.xml?nn=693926";
+            case "feed-gb": return "https://www.bundesnetzagentur.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed_GrosseBeschlusskammer.xml";
             case "gen": return ec+"public_power"+range;
             case "pr": return ec+"price?bzn=DE-LU&start="+day;
             case "cb": return ec+"cbpf"+range;
@@ -52,9 +58,9 @@ public final class MainActivity extends Activity {
     }
     private InputStream data(String id) throws IOException {
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint(id)).openConnection();
-        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.2 (Android)");
+        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.3 (Android)");
         c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setUseCaches(false);
-        c.setInstanceFollowRedirects(false);
+        c.setInstanceFollowRedirects(id.startsWith("feed-"));
         try {
             if(c.getResponseCode()==429)throw new RateLimit(c.getHeaderField("Retry-After"));
             if(c.getResponseCode()!=200)throw new IOException();
@@ -70,13 +76,22 @@ public final class MainActivity extends Activity {
         }finally{c.disconnect();}
     }
     private class Client extends WebViewClient {
-        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
+            android.net.Uri uri=r.getUrl();
+            if(r.isForMainFrame() && r.hasGesture() && "https".equals(uri.getScheme()) && uri.getUserInfo()==null &&
+               Arrays.asList("pv-magazine.de","solarserver.de","balkon.solar","erneuerbareenergien.de","bundesnetzagentur.de")
+                 .contains(String.valueOf(uri.getHost()).replaceFirst("^www\\.",""))){
+                try {startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,uri));}
+                catch(android.content.ActivityNotFoundException ex){message("No browser available","Kein Browser verfügbar");}
+            }
+            return true;
+        }
         @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
             String url=r.getUrl().toString();
             try{
                 if(!url.startsWith(ORIGIN)) throw new IOException();
                 String file=r.getUrl().getPath().substring(1);
-                boolean page=file.equals("index.html") || file.equals("en.html") || file.equals("europa.html") || file.equals("europe.html");
+                boolean page=file.equals("index.html") || file.equals("en.html") || file.equals("europa.html") || file.equals("europe.html") || file.equals("news.html") || file.equals("nachrichten.html");
                 InputStream in=page?getAssets().open(file):data(file);
                 return new WebResourceResponse(page?"text/html":"text/plain","utf-8",200,"OK",Collections.singletonMap("Cache-Control","no-store"),in);
             }catch(RateLimit e){
@@ -110,7 +125,26 @@ public final class MainActivity extends Activity {
         String page = europe ? (german() ? "europa.html" : "europe.html") : (german() ? "index.html" : "en.html");
         web.loadUrl(ORIGIN + page);
     }
+    private com.google.mlkit.nl.translate.Translator translator;
+    private com.google.android.gms.tasks.Task<Void> model;
     private final class Region {
+        @JavascriptInterface public void news(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"nachrichten.html":"news.html")));}
+        @JavascriptInterface public void returnToDashboard(){runOnUiThread(()->openRegion(getPreferences(MODE_PRIVATE).getBoolean("europe",false)));}
+        @JavascriptInterface public void translate(String title){
+            if(title==null || title.length()>300 || german())return;
+            runOnUiThread(()->{
+                if(isDestroyed())return;
+                if(translator==null)translator=com.google.mlkit.nl.translate.Translation.getClient(
+                    new com.google.mlkit.nl.translate.TranslatorOptions.Builder().setSourceLanguage("de").setTargetLanguage("en").build());
+                if(model==null || (model.isComplete()&&!model.isSuccessful()))
+                    model=translator.downloadModelIfNeeded(new com.google.mlkit.common.model.DownloadConditions.Builder().build());
+                model.onSuccessTask(ignored->translator.translate(title)).addOnCompleteListener(task->{
+                    if(!isDestroyed() && (ORIGIN+"news.html").equals(web.getUrl()))
+                        web.evaluateJavascript("window.translated && translated("+org.json.JSONObject.quote(title)+","+org.json.JSONObject.quote(task.isSuccessful()?task.getResult():"")+")",null);
+                });
+            });
+        }
+
         @JavascriptInterface public void show(boolean europe) {
             runOnUiThread(() -> {
                 getPreferences(MODE_PRIVATE).edit().putBoolean("europe", europe).apply();
@@ -168,5 +202,5 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause(){web.onPause();web.pauseTimers();super.onPause();}
     @Override protected void onResume(){super.onResume();web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
-    @Override protected void onDestroy(){web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){if(translator!=null)translator.close();web.destroy();super.onDestroy();}
 }

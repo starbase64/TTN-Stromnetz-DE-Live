@@ -1,7 +1,7 @@
 name: Android build
 on: [push, workflow_dispatch]
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -11,6 +11,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - name: Build and verify test APK
         env:
@@ -21,5 +24,10 @@ jobs:
           bash build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: TTN-Stromnetz-DE-Live-1.2-test
-          path: out/TTN-Stromnetz-DE-Live-1.2.apk
+          name: TTN-Stromnetz-DE-Live-1.3-test
+          path: out/TTN-Stromnetz-DE-Live-1.3.apk
+      - name: Publish requested version
+        if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release 1.3]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v1.3 out/TTN-Stromnetz-DE-Live-1.3.apk --target "$GITHUB_SHA" --title "TTN Stromnetz DE Live 1.3" --notes "Energy news and on-device English headline translation. Test-signed Android APK."
