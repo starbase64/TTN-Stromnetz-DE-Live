@@ -1,5 +1,7 @@
 # TTN Stromnetz DE Live
 
+[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/raw/refs/heads/main/downloads/TTN-Stromnetz-DE-Live-1.1.apk) · Version 1.1 · Test build / Testversion
+
 An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
 ## Prices and exports
