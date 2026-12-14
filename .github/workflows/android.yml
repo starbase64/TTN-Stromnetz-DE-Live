@@ -1,0 +1,25 @@
+name: Android build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Build and verify test APK
+        env:
+          KEYSTORE: ${{ runner.temp }}/test.p12
+          STOREPASS: android
+        run: |
+          keytool -genkeypair -keystore "$KEYSTORE" -storepass:env STOREPASS -alias test -keyalg RSA -keysize 3072 -dname "CN=TTN CI test" -validity 3650
+          bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TTN-Stromnetz-DE-Live-1.1-test
+          path: out/TTN-Stromnetz-DE-Live-1.1.apk

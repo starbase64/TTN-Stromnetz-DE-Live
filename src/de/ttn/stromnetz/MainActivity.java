@@ -1,0 +1,134 @@
+package de.ttn.stromnetz;
+
+import android.app.Activity;
+import android.os.*;
+import android.webkit.*;
+import android.view.*;
+import java.io.*;
+import java.net.*;
+import java.time.*;
+import java.util.*;
+
+public final class MainActivity extends Activity {
+    private WebView web;
+    private static final String ORIGIN="https://appassets.androidplatform.net/";
+    private String endpoint(String id) throws IOException {
+        String ec="https://api.energy-charts.info/v2/";
+        LocalDate day=LocalDate.now(ZoneId.of("Europe/Berlin"));
+        String range="?country=de&start="+day.minusDays(1)+"&end="+day;
+        long now=System.currentTimeMillis()/1000;
+        switch(id) {
+            case "gen": return ec+"public_power"+range;
+            case "pr": return ec+"price?bzn=DE-LU&start="+day;
+            case "cb": return ec+"cbpf"+range;
+            case "trade": return ec+"cbet"+range;
+            case "fr": return ec+"frequency?start="+(now-1800)+"&end="+now;
+            case "wd": return "https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json";
+            case "extra": return "https://stromnetz-live.de/api/live";
+            default: throw new IOException();
+        }
+    }
+    private InputStream data(String id) throws IOException {
+        HttpURLConnection c=(HttpURLConnection)new URL(endpoint(id)).openConnection();
+        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.1 (Android)");
+        c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setUseCaches(false);
+        c.setInstanceFollowRedirects(false);
+        try {
+            if(c.getResponseCode()!=200)throw new IOException();
+            try(InputStream in=c.getInputStream()){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] buf=new byte[16384];
+                for(int n;(n=in.read(buf))!=-1;){
+                    if(out.size()+n>8000000)throw new IOException();
+                    out.write(buf,0,n);
+                }
+                return new ByteArrayInputStream(out.toByteArray());
+            }
+        }finally{c.disconnect();}
+    }
+    private class Client extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
+        @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
+            String url=r.getUrl().toString();
+            try{
+                if(!url.startsWith(ORIGIN)) throw new IOException();
+                String file=r.getUrl().getPath().substring(1);
+                boolean page=file.equals("index.html") || file.equals("en.html");
+                InputStream in=page?getAssets().open(file):data(file);
+                return new WebResourceResponse(page?"text/html":"text/plain","utf-8",200,"OK",Collections.singletonMap("Cache-Control","no-store"),in);
+            }catch(Exception e){
+                return new WebResourceResponse("text/plain","utf-8",503,"Unavailable",null,new ByteArrayInputStream(new byte[0]));
+            }
+        }
+    }
+    @Override public void onCreate(Bundle state){
+        super.onCreate(state);
+        getWindow().setStatusBarColor(0xff08121c);
+        getWindow().setNavigationBarColor(0xff101f2c);
+        web=new WebView(this);
+        web.setBackgroundColor(0xff08121c);
+        android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(0xff08121c);root.addView(web);if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
+            android.graphics.Insets a=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            v.setPadding(a.left,a.top,a.right,a.bottom);return WindowInsets.CONSUMED;
+        });
+        WebSettings s=web.getSettings();
+        s.setAllowFileAccess(false);s.setAllowContentAccess(false);
+        s.setDomStorageEnabled(true);s.setJavaScriptEnabled(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.addJavascriptInterface(new Export(), "FileExport");
+        web.setWebViewClient(new Client());
+        setContentView(root);
+        web.loadUrl(ORIGIN+(german() ? "index.html" : "en.html"));
+    }
+    private boolean german() {
+        return "de".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+    }
+    private byte[] pendingExport;
+    private void message(String en, String de) {
+        android.widget.Toast.makeText(this, german() ? de : en, android.widget.Toast.LENGTH_LONG).show();
+    }
+    private class Export {
+        @JavascriptInterface public void save(String format, String content) {
+            if (content == null || content.length() > 4000000) return;
+            boolean png = "png".equals(format);
+            if (!png && !"csv".equals(format)) return;
+            byte[] bytes;
+            try {
+                bytes = png ? android.util.Base64.decode(content, android.util.Base64.DEFAULT)
+                            : content.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException ex) { return; }
+            runOnUiThread(() -> {
+                if (pendingExport != null) return;
+                pendingExport = bytes;
+                String stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+                android.content.Intent pick = new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                    .setType(png ? "image/png" : "text/csv")
+                    .putExtra(android.content.Intent.EXTRA_TITLE, "TTN-Stromnetz-" + stamp + "." + format);
+                try { startActivityForResult(pick, 7); }
+                catch (android.content.ActivityNotFoundException e) {
+                    pendingExport = null;
+                    message("File picker unavailable", "Dateiauswahl nicht verfügbar");
+                }
+            });
+        }
+    }
+    @Override protected void onActivityResult(int request, int result, android.content.Intent intent) {
+        super.onActivityResult(request, result, intent);
+        if (request != 7) return;
+        byte[] bytes = pendingExport;
+        pendingExport = null;
+        if (result != RESULT_OK || intent == null || intent.getData() == null) return;
+        if (bytes == null) { message("Please export again", "Bitte erneut exportieren"); return; }
+        try (OutputStream out = getContentResolver().openOutputStream(intent.getData(), "wt")) {
+            out.write(bytes);
+            message("File saved", "Datei gespeichert");
+        } catch (Exception ex) { message("Export failed", "Export fehlgeschlagen"); }
+    }
+    @Override public void onBackPressed(){
+        web.evaluateJavascript("window.backApp && backApp()",v->{if(!"true".equals(v))finish();});
+    }
+    @Override protected void onPause(){web.onPause();web.pauseTimers();super.onPause();}
+    @Override protected void onResume(){super.onResume();web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
+    @Override protected void onDestroy(){web.destroy();super.onDestroy();}
+}

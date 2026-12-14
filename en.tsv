@@ -1,0 +1,137 @@
+Tippe auf einen Wert in der Übersicht oder nutze die Leiste unten. Fahre mit dem Finger über ein Diagramm, um die Messwerte zu lesen. Mit ▶ wechseln die Ansichten alle 15 Sekunden. Berühren stoppt den Wechsel. Der Kreispfeil aktualisiert die Daten.|Tap an overview value or use the bottom navigation. Slide across a chart to read a value. Press ▶ for a 15-second tour of each view. Touch the screen to stop. Tap refresh to update the data.
+Grundidee: StromLive DE von Mikhail Solovev aus Chemnitz. Diese eigenständige Android-App nutzt vorhandene öffentliche Datenquellen.|Dashboard concept: StromLive DE by Mikhail Solovev from Chemnitz. This independent Android app uses existing public data sources.
+Fraunhofer ISE · energy-charts.info und Bundesnetzagentur · SMARD.de (CC BY 4.0, creativecommons.org/licenses/by/4.0/). Gruppierte Erzeugungswerte in GW, Day-Ahead-Preise in ct/kWh, Frequenz aus Freiburg. Messwerte können zeitversetzt eintreffen. Bei weniger als acht Grenzflüssen ungleich null wird ein älterer Stand gewählt.|Fraunhofer ISE · energy-charts.info and Bundesnetzagentur · SMARD.de (CC BY 4.0, creativecommons.org/licenses/by/4.0/). Generation is grouped in GW, day-ahead prices in ct/kWh and frequency is measured in Freiburg. Readings can be delayed. The app can show an earlier interval when cross-border data is incomplete.
+Zusatzdaten über stromnetz-live.de/api/live und /info. Regelzonen nach überwiegender Landeszuordnung, Gasspeicher und LNG laut GIE und ENTSOG. Die Haushaltspreise basieren auf dem Modell von StromLive DE mit Landesnetzentgelten 2026, 6,666 ct/kWh und 19 % MwSt. Die Preislandkarte ist auf 2026 begrenzt.|Additional data from stromnetz-live.de/api/live and /info. Control areas are approximate by state. Gas storage and LNG data originate from GIE and ENTSOG. Household prices use the StromLive DE model with 2026 regional network fees, 6.666 ct/kWh and 19% VAT. The price map covers 2026.
+Warnmeldungen vom Deutschen Wetterdienst (DWD). Vereinfachte Karte nach isellsoap/deutschlandGeoJSON · DIVA-GIS.|Weather alerts from Deutscher Wetterdienst (DWD). Map simplified from isellsoap/deutschlandGeoJSON · DIVA-GIS.
+Die App lädt Daten direkt bei den genannten Diensten über HTTPS. Letzte Messwerte werden lokal gespeichert. Keine Anmeldung oder Standortfreigabe erforderlich.|The app retrieves data directly from these services over HTTPS and caches the latest readings locally. No account or location permission is required.
+Börsenpreise ohne Steuern und Netzentgelte. Die Haushaltswerte sind Richtwerte, kein individueller Stromtarif.|Wholesale prices exclude taxes and network fees. Household estimates are indicative and may differ from your tariff.
+Modell aus Pump- und Turbinenleistung. Die tatsächlichen Pegel können abweichen.|Model based on pumping and turbine power. Actual reservoir levels may differ.
+Je Bundesland wird die höchste gemeldete Warnstufe ab Stufe 2 angezeigt. Für amtliche Warnungen bitte den DWD prüfen.|Each state shows its highest reported warning level of 2 or above. Consult DWD for official warnings.
+Positive Werte sind Importe. Nullwerte können auch Meldelücken sein.|Positive values indicate imports. Zero may also indicate missing data.
+Modell 2026 inkl. MwSt., ohne Grundpreis und Anbieteraufschläge. Stand|2026 model including VAT, excluding standing charges and supplier markups. As of
+Kein vollständiges Zeitfenster verfügbar.|No complete time window available.
+Anfang und Ende in der Kurve antippen.|Tap the first and last quarter-hour on the chart.
+Ende antippen.|Tap the last quarter-hour.
+Nachbarland antippen.|Tap a neighbouring country.
+Geplanter Handel über die Grenze.|Scheduled commercial exchange across this border.
+Gemessener physischer Stromfluss an der Grenze.|Measured physical electricity flow across this border.
+Automatischen Wechsel pausieren|Pause tour
+Automatischen Wechsel starten|Start tour
+Übersicht|Overview
+Strommix|Power mix
+Karte|Map
+Preise|Prices
+Speicher|Storage
+Aktualisieren|Refresh
+Informationen|Information
+Daten werden geladen …|Loading data …
+Keine passenden Daten verfügbar. Bitte später aktualisieren.|No data available. Try refreshing later.
+Älterer Datenstand|Older readings
+Offline · Nur gespeicherte Werte verfügbar|Offline · Showing cached data
+Einige Quellen fehlen · Zeitangaben beachten|Some sources unavailable · Check timestamps
+Netzlast Deutschland|German grid load
+Öffentliche Erzeugung|Public generation
+Börsenpreis|Wholesale price
+Erneuerbare|Renewables
+der Erzeugung|of generation
+Netzfrequenz|Grid frequency
+Abweichung|Deviation
+Alle Quellen|All sources
+Wetterwarnungen|Weather warnings
+DWD-Meldungen ab Stufe 2|DWD alerts at level 2 or higher
+Warnkarte öffnen|Open warning map
+Erzeugung|Generation
+Verlauf|History
+Prognose über StromLive DE|Forecast via StromLive DE
+Prognose|Forecast
+Anteil an der Last|Share of load
+Spitze|peak
+24 Stunden|24 hours
+Kohle, Gas & Last|Coal, gas & load
+Netzlast|Grid load
+Last|Load
+Kohle|Coal
+Energieträger|Energy sources
+Anteil · Leistung|Share · Power
+Strompreise|Electricity prices
+Börse · DE-LU|Wholesale · DE-LU
+Zeitraum|Interval
+Günstigstes Zeitfenster|Cheapest time window
+ab jetzt|from now
+am Börsenmarkt|wholesale
+Haushaltsstrom · Modell|Household price · Model
+Haushaltsstrom|Household price
+Modell 2026|2026 model
+Deutschland Ø|German average
+Bundesländer vergleichen|Compare states
+Datenlücke|Data gap
+Schätzung|Estimate
+Messwert|Reading
+Gültig bis|Valid until
+Datenstand|Data as of
+Biomasse|Biomass
+Wasserkraft|Hydropower
+Braunkohle|Lignite
+Steinkohle|Hard coal
+Sonstige|Other
+Österreich|Austria
+Belgien|Belgium
+Tschechien|Czechia
+Dänemark|Denmark
+Frankreich|France
+Luxemburg|Luxembourg
+Niederlande|Netherlands
+Norwegen|Norway
+Polen|Poland
+Schweden|Sweden
+Schweiz|Switzerland
+Flüsse|Flows
+Handel|Trade
+Regelzonen|Control areas
+Warnungen|Warnings
+Deutschland|Germany
+Pumpspeicher|Pumped storage
+Erdgas & LNG|Gas & LNG
+Geschätzter Füllstand|Estimated fill level
+Füllstand|Fill level
+Pumpen|Pumping
+Turbinen|Turbines
+Gasflüsse|Gas flows
+Gastag|Gas day
+GWh/Tag|GWh/day
+LNG-Einspeisung|LNG send-out
+Standorte anzeigen|Show sites
+Gasspeicher|Gas storage
+DE-Richtwert inkl. MwSt.|German estimate incl. VAT
+Niedrig|Low
+Hoch|High
+Schematisch|Schematic
+Zuordnung nach Bundesland · vereinfacht|Approximate assignment by state
+DWD-Warnungen|DWD warnings
+Höchste Stufe|Highest level
+Betroffene Länder|Affected states
+von 16|of 16
+Stromhandel|Electricity trade
+Stromflüsse|Power flows
+Handelssaldo|Trade balance
+Physikalischer Saldo|Physical balance
+Grenzen|Borders
+Preisvergleich|Price comparison
+Alle Bundesländer|All states
+Bundesland|State
+Stufe|Level
+Physikalischer Austausch|Physical exchange
+Austausch|Exchange
+Import nach DE|Import to DE
+Export aus DE|Export from DE
+Bedienung|How to use
+Zurück|Back
+Letzter Abruf|Last retrieval
+Berliner Zeit|Berlin time
+Frequenz|Frequency
+Zusatzdaten|Additional data
+Fehler|Error
+Quellen & Hinweise|Sources & notes
+Bis|Until
+ bis | until 
+ Uhr|

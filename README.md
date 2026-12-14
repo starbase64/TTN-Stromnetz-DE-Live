@@ -1,2 +1,33 @@
-# TTN-Stromnetz-DE-Live
-TTN Stromnetz DE Live — Android electricity dashboard for Germany, inspired by StromLive DE. English / Deutsch.
+# TTN Stromnetz DE Live
+
+An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
+
+## Prices and exports
+
+Open **Prices** to explore the DE-LU day-ahead wholesale price in euro cents per kWh. Zoom from 1× to 8× and use the arrows to move through the day. Tap the first and last quarter-hour to select an interval. The summary includes both slots and shows their mean, minimum and maximum. Missing slots are flagged and excluded from the statistics. Export the selection to CSV (UTC interval boundaries) or PNG (Berlin time) using Android’s file picker. Choose a runtime from one to four hours to find the cheapest continuous upcoming window in the available prices.
+
+The dashboard also shows generation, demand, frequency, forecasts, weather warnings and storage. Tap a neighbouring country on the flow or trade map for the meaning of its value. Charts distinguish readings, estimates, forecasts and day-ahead prices. Official warning text and geographical names may appear in their original language.
+
+## Deutsch
+
+Eigenständiges Android-Dashboard für das deutsche Stromnetz. Die Grundidee stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von **StromLive DE**. Für die Android-App haben wir auf diesem Dashboard-Konzept aufgebaut und die unten aufgeführten vorhandenen Datenquellen, Schnittstellen und Kartendaten verwendet.
+
+Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen verschiebst du den Ausschnitt. Tippe die erste und die letzte gewünschte Viertelstunde an. Beide zählen mit. Die App zeigt Durchschnitt, Minimum und Maximum an und kennzeichnet Lücken. CSV und PNG speichern die Auswahl über den Android-Dateidialog. Mit 1 bis 4 Stunden suchst du das günstigste zusammenhängende Zeitfenster. Börsenpreise verstehen sich ohne Netzentgelte und Steuern. Die App verwendet bei deutscher Gerätesprache Deutsch, sonst Englisch. Alle angezeigten Uhrzeiten gelten für Berlin.
+
+## Sources / Quellen
+
+| Source | Contribution / Verwendung |
+| --- | --- |
+| [StromLive DE](https://stromnetz-live.de/) · [live endpoint](https://stromnetz-live.de/api/live) · [model information](https://stromnetz-live.de/info) | Original dashboard concept, additional forecasts, control areas, pumped-storage estimates, gas data and the 2026 household-price model / Dashboard-Grundidee, Prognosen, Regelzonen, Speicher und Preismodell. |
+| [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Direct requests for generation, load, frequency, day-ahead prices, physical cross-border flows and commercial exchanges / direkter Abruf der Strommarktdaten. Values are grouped and units converted in the app. |
+| [Bundesnetzagentur – SMARD](https://www.smard.de/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Electricity market data credited in the underlying project / im Ausgangsprojekt genannte Strommarktdaten. The app does not directly query SMARD. |
+| [Deutscher Wetterdienst](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Official weather alerts / amtliche Wetterwarnungen. |
+| [GIE](https://www.gie.eu/) and [ENTSOG](https://www.entsog.eu/) | Upstream gas infrastructure data supplied via StromLive DE / Gasdaten über StromLive DE. |
+| [isellsoap/deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) · DIVA-GIS | Simplified state boundaries / vereinfachte Ländergrenzen. |
+| [Electricity Maps](https://www.electricitymaps.com/) | Design reference for distinguishing data types and explaining flows / Anregung zur Datenkennzeichnung. No API connection. |
+
+## Build / Selbst bauen
+
+Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.1.apk`. Updates require the same signing key as the installed APK.
+
+Unter Linux mit eigenem Signaturschlüssel wie oben bauen. Die App benötigt den Internetzugriff. Zuletzt empfangene Werte speichert sie lokal.
