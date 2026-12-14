@@ -17,6 +17,24 @@ public final class MainActivity extends Activity {
         LocalDate day=LocalDate.now(ZoneId.of("Europe/Berlin"));
         String range="?country=de&start="+day.minusDays(1)+"&end="+day;
         long now=System.currentTimeMillis()/1000;
+        if (id.matches("eu-(gen|pr|cb)-(de|fr|es|it|uk|ie|pt|nl|be|at|ch|cz|sk|pl|dk|no|se|fi|ee|lv|lt|hu|ro|bg|gr|si|hr|rs)")) {
+            String[] parts = id.split("-");
+            String country = parts[2];
+            if (parts[1].equals("pr")) {
+                String zone;
+                switch (country) {
+                    case "de": zone="DE-LU"; break;
+                    case "it": zone="IT-North"; break;
+                    case "dk": zone="DK1"; break;
+                    case "no": zone="NO1"; break;
+                    case "se": zone="SE3"; break;
+                    case "ie": zone="IE(SEM)"; break;
+                    default: zone=country.toUpperCase(Locale.ROOT);
+                }
+                return ec+"price?bzn="+zone+"&start="+day;
+            }
+            return ec+(parts[1].equals("gen")?"public_power":"cbpf")+"?country="+country+"&start="+(now-28800)+"&end="+now;
+        }
         switch(id) {
             case "gen": return ec+"public_power"+range;
             case "pr": return ec+"price?bzn=DE-LU&start="+day;
@@ -28,12 +46,17 @@ public final class MainActivity extends Activity {
             default: throw new IOException();
         }
     }
+    private static final class RateLimit extends IOException {
+        final String delay;
+        RateLimit(String value){ delay=value!=null && value.matches("[0-9]{1,6}")?value:"60"; }
+    }
     private InputStream data(String id) throws IOException {
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint(id)).openConnection();
-        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.1 (Android)");
+        c.setRequestProperty("User-Agent","TTN-Stromnetz-DE-Live/1.2 (Android)");
         c.setConnectTimeout(10000); c.setReadTimeout(15000); c.setUseCaches(false);
         c.setInstanceFollowRedirects(false);
         try {
+            if(c.getResponseCode()==429)throw new RateLimit(c.getHeaderField("Retry-After"));
             if(c.getResponseCode()!=200)throw new IOException();
             try(InputStream in=c.getInputStream()){
                 ByteArrayOutputStream out=new ByteArrayOutputStream();
@@ -53,9 +76,11 @@ public final class MainActivity extends Activity {
             try{
                 if(!url.startsWith(ORIGIN)) throw new IOException();
                 String file=r.getUrl().getPath().substring(1);
-                boolean page=file.equals("index.html") || file.equals("en.html");
+                boolean page=file.equals("index.html") || file.equals("en.html") || file.equals("europa.html") || file.equals("europe.html");
                 InputStream in=page?getAssets().open(file):data(file);
                 return new WebResourceResponse(page?"text/html":"text/plain","utf-8",200,"OK",Collections.singletonMap("Cache-Control","no-store"),in);
+            }catch(RateLimit e){
+                return new WebResourceResponse("text/plain","utf-8",429,"Too Many Requests",Collections.singletonMap("Retry-After",e.delay),new ByteArrayInputStream(new byte[0]));
             }catch(Exception e){
                 return new WebResourceResponse("text/plain","utf-8",503,"Unavailable",null,new ByteArrayInputStream(new byte[0]));
             }
@@ -75,10 +100,23 @@ public final class MainActivity extends Activity {
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);
         s.setDomStorageEnabled(true);s.setJavaScriptEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.addJavascriptInterface(new Region(), "Region");
         web.addJavascriptInterface(new Export(), "FileExport");
         web.setWebViewClient(new Client());
         setContentView(root);
-        web.loadUrl(ORIGIN+(german() ? "index.html" : "en.html"));
+        openRegion(getPreferences(MODE_PRIVATE).getBoolean("europe",false));
+    }
+    private void openRegion(boolean europe) {
+        String page = europe ? (german() ? "europa.html" : "europe.html") : (german() ? "index.html" : "en.html");
+        web.loadUrl(ORIGIN + page);
+    }
+    private final class Region {
+        @JavascriptInterface public void show(boolean europe) {
+            runOnUiThread(() -> {
+                getPreferences(MODE_PRIVATE).edit().putBoolean("europe", europe).apply();
+                openRegion(europe);
+            });
+        }
     }
     private boolean german() {
         return "de".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());

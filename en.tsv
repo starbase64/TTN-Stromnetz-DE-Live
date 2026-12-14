@@ -136,3 +136,35 @@ Bis|Until
  bis | until 
  Uhr|
 Tief|Low
+Europa|Europe
+Wasser|Hydro
+Kernkraft|Nuclear
+Erdgas|Natural gas
+Erneuerbar|Renewables
+Verbrauch|Demand
+Erste Meldungen werden geladen …|Loading country data …
+Stärkste gemeldete Verbindungen|Largest reported flows
+Strommix je Land|Generation mix by country
+Nach Erzeugung sortiert · Land für Details wählen|Sorted by generation · Select a country for details
+Netzfrequenz · Kontinentaleuropa|Grid frequency · Continental Europe
+Messung aus Deutschland|Measured in Germany
+Daten &amp; Hinweise|Data &amp; notes
+Großbritannien|United Kingdom
+Keine aktuelle Erzeugungsmeldung.|No recent generation data.
+Börse|Wholesale
+Europa · Methodik|Europe · Methodology
+28 ausgewählte Länder. Jeweils jüngste Meldung der letzten 8 Stunden, Berliner Zeit. Unterschiede der Messzeiten und Abdeckung erlauben keine direkte Bilanz aus Last und Erzeugung. Grau bedeutet fehlende Daten. Einzelne fehlende Energiearten gehen mit 0 in die Summe ein.|28 selected countries. Latest readings within eight hours, Berlin time. Coverage and timestamps vary, so demand and generation totals cannot be compared directly. Grey means missing data. Missing generation types contribute zero to the totals.
+Öffentliche Nettoerzeugung, Anteile nach Leistung gewichtet. Speicher zeigen Ausspeisung. Pfeile zeigen physikalische Flüsse nach der neuesten verfügbaren Meldung je Länderpaar. Keine Windwetter-Simulation.|Public net generation, shares weighted by output. Storage shows discharge. Arrows indicate physical flows using the latest available report per country pair.
+Day-Ahead in ct/kWh ohne Abgaben, teilweise nur eine Preiszone je Land (Details antippen). Preise nur zum privaten Gebrauch. Energy-Charts.info · Fraunhofer ISE, ENTSO-E, SMARD · CC BY 4.0 soweit ausgewiesen. Karte vereinfacht nach Natural Earth.|Day-ahead prices in ct/kWh exclude levies. Some countries show one bidding zone only (tap for details). Prices for personal use. Energy-Charts.info · Fraunhofer ISE, ENTSO-E, SMARD · CC BY 4.0 where indicated. Boundaries simplified from Natural Earth.
+von 28 Ländern|of 28 countries
+Größter Erzeuger|Largest producer
+Länderdaten werden gesammelt|Collecting country data
+Ansichten wechseln|Cycle map layers
+Anteil an Erzeugung|Share of generation
+Windanteil|Wind share
+Solaranteil|Solar share
+Länder · Datenstand|countries · Data as of
+Grau ohne Meldung|Grey means no data
+Keine aktuellen Werte · Länder werden schrittweise geladen|No current readings · Loading countries progressively
+Messung DE|Measured in Germany
+Keine aktuelle Messung|No recent reading

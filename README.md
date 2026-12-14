@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/raw/refs/heads/main/downloads/TTN-Stromnetz-DE-Live-1.1.apk) · Version 1.1 · Test build / Testversion
+[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/raw/refs/heads/main/downloads/TTN-Stromnetz-DE-Live-1.2.apk) · Version 1.2 · Test build / Testversion
 
 An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -30,10 +30,16 @@ Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen
 
 ## Build / Selbst bauen
 
-Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.1.apk`. Updates require the same signing key as the installed APK.
+Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.2.apk`. Updates require the same signing key as the installed APK.
 
 Unter Linux mit eigenem Signaturschlüssel wie oben bauen. Die App benötigt den Internetzugriff. Zuletzt empfangene Werte speichert sie lokal.
 
 GitHub Actions also produces a test-signed APK per build. Each CI build uses a temporary key. For updates that retain local data, use a persistent signing key for your own release builds.
 
 GitHub Actions erstellt pro Build eine APK mit temporärer Testsignatur. Für dauerhaft aktualisierbare Releases ist ein eigener, aufbewahrter Signaturschlüssel erforderlich.
+
+## Europe / Europa
+
+Switch between Germany and Europe at the top. The app remembers your choice. The Europe map covers 28 selected countries and fetches Energy-Charts data directly on the phone as you use the view. Tap a country for details. Coverage counts indicate how many countries contribute to each total. Continental grid frequency is measured in Germany.
+
+Oben zwischen Deutschland und Europa wechseln. Die Europaansicht lädt 28 ausgewählte Länder schrittweise direkt auf dem Handy und merkt sich die Auswahl. Länder antippen für Strommix, Last und zonale Preise. Die Gesamtwerte nennen die jeweils enthaltene Länderzahl. Grundlage ist die Europaansicht des Stromnetz-Home-Assistant-Dashboards 4.1 mit vereinfachten Ländergrenzen von [Natural Earth](https://www.naturalearthdata.com/). Stromdaten stammen von [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/).

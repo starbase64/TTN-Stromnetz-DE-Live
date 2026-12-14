@@ -8,6 +8,8 @@ pairs = dict(line.split("|", 1) for line in Path(__file__).with_name("en.tsv").r
 pattern = "|".join(re.escape(key) for key in sorted(pairs, key=len, reverse=True))
 # Translate UI phrases in one pass so translations cannot be translated twice.
 pattern = r"(?<![A-Za-z])(?:" + pattern + r")(?![A-Za-z])"
-english = re.sub(pattern, lambda match: pairs[match[0]], source)
-english = english.replace('lang="de"', 'lang="en"').replace("'de-DE'", "'en-GB'")
-(assets / "en.html").write_text(english)
+for origin, target in [("index.html","en.html"), ("europa.html","europe.html")]:
+    source = (assets / origin).read_text()
+    english = re.sub(pattern, lambda match: pairs[match[0]], source)
+    english = english.replace('lang="de"', 'lang="en"').replace("'de-DE'", "'en-GB'").replace("Intl.DisplayNames('de'", "Intl.DisplayNames('en'")
+    (assets / target).write_text(english)
