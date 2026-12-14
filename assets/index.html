@@ -265,6 +265,8 @@ function price(){
   head('Zoom')+tabs(['1×','2×','4×','8×'],Math.log2(zoom),'zoom')+
   (zoom>1?'<div class="row"><button data-pan="-1">◀</button><small>'+tm(visible[0][0])+' – '+tm(visible.at(-1)[0]+900)+'</small><button data-pan="1">▶</button></div>':'')+
   graph(visible,['#ffbd67'],[''],'ct/kWh','price',false,true)+
+  row('Tief · '+tm(series.reduce((a,b)=>a[1]<=b[1]?a:b)[0]),fmt(Math.min(...series.map(p=>p[1])),2)+' ct/kWh')+
+  row('Hoch · '+tm(series.reduce((a,b)=>a[1]>=b[1]?a:b)[0]),fmt(Math.max(...series.map(p=>p[1])),2)+' ct/kWh')+
   head('Zeitraum')+'<p>'+selectionText()+'</p>'+
   (bounds().length?'<div class="actions"><button data-export="csv">CSV</button><button data-export="png">PNG</button></div>':''))
  h+=section(head('Günstigstes Zeitfenster','ab jetzt')+tabs(['1 h','2 h','3 h','4 h'],hours-1,'hours')+

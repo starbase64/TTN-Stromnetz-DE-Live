@@ -31,3 +31,7 @@ Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen
 Android 8 or later with a current Android System WebView. Build on Linux with JDK 17 or 21, Python 3, zip, Android SDK Platform 35 and Build Tools 35.0.0. Set ANDROID_HOME and KEYSTORE (path to your signing key), supply STOREPASS in the environment, then run `bash build.sh`. Output: `out/TTN-Stromnetz-DE-Live-1.1.apk`. Updates require the same signing key as the installed APK.
 
 Unter Linux mit eigenem Signaturschlüssel wie oben bauen. Die App benötigt den Internetzugriff. Zuletzt empfangene Werte speichert sie lokal.
+
+GitHub Actions also produces a test-signed APK per build. Each CI build uses a temporary key. For updates that retain local data, use a persistent signing key for your own release builds.
+
+GitHub Actions erstellt pro Build eine APK mit temporärer Testsignatur. Für dauerhaft aktualisierbare Releases ist ein eigener, aufbewahrter Signaturschlüssel erforderlich.
