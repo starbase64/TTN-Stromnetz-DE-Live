@@ -6,7 +6,7 @@ header,footer,.row,nav,h2{display:flex;align-items:center;gap:.55em}header{grid-
 @media(max-width:730px){main{display:flex;flex-direction:column;padding:.55em}#stamp{display:none}time{margin-left:auto;font-size:1.1em}header{flex-wrap:wrap}h1{font-size:1.2em}strong{font-size:6.5vw}article h2{font-size:.88em}article{padding:.5em}#geo{min-height:108vw}#rows button{height:2em}#freq strong{font-size:23px}#k{gap:.3em}footer{flex-wrap:wrap}#freq svg{min-width:0}}
 header{flex-wrap:wrap}header nav{flex-wrap:wrap}#newsbtn{color:#8cf2df}@media(max-width:1300px){#ticker{display:none}}@media(max-width:900px){#date,#stamp{display:none}}header nav{flex-wrap:wrap} @media(max-width:1350px){#ticker,#date{display:none}}#weatherButton:not(.on){color:#9edbff}body.wx main{display:block;max-width:1760px;margin:auto}body.wx main> :not(header):not(#weather){display:none}
 body.wx header{margin-bottom:.55em}#weather{display:grid;grid-template-columns:1.13fr 1fr;gap:.8em}#weather section{display:block;min-width:0}#weather .wmap{display:flex;flex-direction:column;justify-content:start;background:radial-gradient(ellipse at 42% 42%,#183854,#0d1826 78%)}#wmodes{display:flex;flex-wrap:wrap;gap:.35em;font-size:.9em}
-#wsvg{min-height:475px;flex:1;position:relative}#wsvg svg{position:absolute;width:100%;height:100%}#wsvg [data-country]{cursor:pointer}#wsvg path[data-country]:hover{stroke:#fff;stroke-width:2}#wsvg text{font:bold 14px Arial;fill:white;paint-order:stroke;stroke:#0c1a28;stroke-width:3px}#wsvg .code{font-size:10px;fill:#d7e8f4}#wdetail{display:flex;flex-direction:column;gap:.8em;min-width:0}
+#wsvg{overflow:hidden;touch-action:pan-y;min-height:475px;flex:1;position:relative}#wsvg svg{transform-origin:0 0;transform:var(--map-view,none);position:absolute;width:100%;height:100%}#wsvg [data-country]{cursor:pointer}#wsvg path[data-country]:hover{stroke:#fff;stroke-width:2}#wsvg text{font:bold 14px Arial;fill:white;paint-order:stroke;stroke:#0c1a28;stroke-width:3px}#wsvg .code{font-size:10px;fill:#d7e8f4}#wdetail{display:flex;flex-direction:column;gap:.8em;min-width:0}
 #weather select{font:inherit;background:#182c3f;color:white;border:1px solid #416079;border-radius:8px;padding:.44em;max-width:100%}
 #weather .row{flex-wrap:wrap;justify-content:space-between}#weather .row>div{display:flex;align-items:center;gap:.4em;flex-wrap:wrap}
 #weather .hero{background:linear-gradient(125deg,#113c49,#102335 75%)}#weather h2{margin-bottom:.7em}
@@ -68,6 +68,53 @@ function weatherView(){
  const icon=(n,day)=>'<svg viewBox="0 0 34 35">'+symbol(n,day)+'</svg>'
  const snap=c=>{let v=db[c];return v?.cur&&Math.abs(Date.now()/1000-v.cur.time)<7200?v:null}
  const value=(n,unit,d=0)=>Number.isFinite(n)?fmt(n,d)+unit:'—'
+ function installMapZoom(map){
+  let scale=1, dx=0, dy=0, previous=null, blockTap=false
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
+  function paint(){
+   map.style.touchAction=scale>1?'none':'pan-y'
+   dx=clamp(dx,map.clientWidth*(1-scale),0)
+   dy=clamp(dy,map.clientHeight*(1-scale),0)
+   map.style.setProperty('--map-view','translate('+dx+'px,'+dy+'px) scale('+scale+')')
+  }
+  function position(touches){
+   const box=map.getBoundingClientRect(),a=touches[0],b=touches[1]||a
+   return {x:(a.clientX+b.clientX)/2-box.left,y:(a.clientY+b.clientY)/2-box.top,
+    span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),count:touches.length}
+  }
+  map.addEventListener('touchstart',e=>{
+   if(e.touches.length===1)blockTap=false
+   if(e.touches.length>=2){blockTap=true;e.preventDefault()}
+   previous=position(e.touches)
+  },{passive:false})
+  map.addEventListener('touchmove',e=>{
+   if(!previous||(!blockTap&&e.touches.length===1&&scale===1))return
+   if(e.touches.length===1&&!blockTap){
+    const finger=position(e.touches)
+    if(Math.hypot(finger.x-previous.x,finger.y-previous.y)<4)return
+   }
+   e.preventDefault();blockTap=true
+   const next=position(e.touches)
+   if(previous.count===next.count){
+    const newScale=next.count>=2&&previous.span>0?clamp(scale*next.span/previous.span,1,6):scale
+    const ratio=newScale/scale
+    dx=next.x-(previous.x-dx)*ratio
+    dy=next.y-(previous.y-dy)*ratio
+    scale=newScale;paint()
+   }
+   previous=next
+  },{passive:false})
+  map.addEventListener('touchend',e=>{
+   if(blockTap)e.preventDefault()
+   previous=e.touches.length?position(e.touches):null
+  },{passive:false})
+  map.addEventListener('touchcancel',()=>{previous=null;blockTap=true})
+  map.addEventListener('click',e=>{
+   if(blockTap&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+  },true)
+  window.addEventListener('resize',paint)
+ }
+ installMapZoom($('wsvg'))
  function weatherMap(){
   $('wmodes').innerHTML=modes.map((x,i)=>'<button data-mode="'+i+'" class="'+(i===mode?'on':'')+'">'+x+'</button>').join('')
   let label=['Temperature · °C','Cloud cover · %','Precipitation · mm / 15 min','Wind · km/h','Solar irradiance · W/m² (last full hour)'][mode]
