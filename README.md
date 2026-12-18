@@ -1,6 +1,6 @@
 # TTN AkkuMonitor
 
-[Android APK · Version 1.14](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.14/TTN-AkkuMonitor-1.14.apk)
+[Android APK · Version 1.15](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.15/TTN-AkkuMonitor-1.15.apk)
 
 Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
@@ -43,3 +43,5 @@ Version 1.12 prüft veröffentlichte AkkuMonitor-Releases mit APK, liest den Ver
 Version 1.13: Die Verbrauchswache im Ereignis-Log wertet mindestens 30 Minuten im Akkubetrieb aus. Warnung ab 10 Prozentpunkten pro Stunde bzw. 4 bei ausgeschaltetem Display in allen Stichproben, mindestens 2 Punkte Verlust. App-Nutzungsereignisse sind optional und werden bei einer Warnung lokal protokolliert.
 
 Version 1.14 zeigt den direkten APK-Download als Schaltfläche und Dateilink im Inhalt des Updatefensters.
+
+Version 1.15: Das unveränderte Ereignisprotokoll hat einen eigenen Scrollbereich. Beim Lesen älterer Zeilen bleibt der Ausschnitt stabil.
