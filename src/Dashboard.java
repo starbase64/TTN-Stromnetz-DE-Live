@@ -122,7 +122,17 @@ public class Dashboard extends Activity {
             String[] status=de?new String[]{"—","—","Lädt","Entlädt","Lädt nicht","Voll"}:new String[]{"—","—","Charging","Discharging","Not charging","Full"};
             o.put("status",status[Math.max(0,Math.min(5,r.status))]);
             row(rows,tr("Stromquelle (Messung)","Current reading source"),r.rawCurrent==Integer.MIN_VALUE?"—":"BatteryManager · "+r.rawCurrent+(r.milliampProfile&&Math.abs((long)r.rawCurrent)<20000?" mA":" µA"));
-            row(rows,tr("Spannung","Voltage"),num(r.volts,3,"V"));row(rows,tr("Temperatur","Temperature"),num(r.temp,1,"°C"));row(rows,tr("Mittlerer Strom (System)","Average current (system)"),num(r.avg,0,"mA"));row(rows,tr("Restladung","Remaining charge"),num(r.charge,0,"mAh"));
+            row(rows,tr("Akkuspannung","Battery voltage"),num(r.volts,3,"V"));
+            row(rows,tr("Akkustrom (netto)","Battery current (net)"),num(r.ma==null?null:r.ma/1000.0,3,"A"));
+            row(rows,tr("Akkuleistung (netto)","Battery power (net)"),num(r.volts==null||r.ma==null?null:r.volts*r.ma/1000.0,2,"W"));
+            if(r.i.getIntExtra("plugged",0)>0){
+                int microV=r.i.getIntExtra("max_charging_voltage",-1);
+                int microA=r.i.getIntExtra("max_charging_current",-1);
+                if(microV>0)row(rows,tr("Ladequelle · max. Spannung","Source · max voltage"),num(microV/1000000.0,2,"V"));
+                if(microA>0)row(rows,tr("Ladequelle · max. Strom","Source · max current"),num(microA/1000000.0,3,"A"));
+                if(microV>0&&microA>0)row(rows,tr("Ladequelle · rechnerisches Maximum","Source · calculated maximum"),num((microV/1000000.0)*(microA/1000000.0),2,"W"));
+            }
+            row(rows,tr("Temperatur","Temperature"),num(r.temp,1,"°C"));row(rows,tr("Mittlerer Strom (System)","Average current (system)"),num(r.avg,0,"mA"));row(rows,tr("Restladung","Remaining charge"),num(r.charge,0,"mAh"));
             row(rows,tr("Technologie","Technology"),r.i.getStringExtra("technology"));
             int plug=r.i.getIntExtra("plugged",0);row(rows,tr("Stromquelle","Power source"),plug==0?tr("Akku","Battery"):plug==1?"AC":plug==2?"USB":plug==4?tr("Kabellos","Wireless"):plug==8?"Dock":"—");
             String[] health=de?new String[]{"—","—","Gut","Überhitzt","Defekt","Überspannung","Fehler","Kalt"}:new String[]{"—","—","Good","Overheated","Dead","Overvoltage","Failure","Cold"};
