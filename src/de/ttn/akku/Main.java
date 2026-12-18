@@ -22,11 +22,11 @@ public class Main extends Activity {
     final Runnable tick=new Runnable(){public void run(){updateLive();timer.postDelayed(this,5000);}};
     public void onCreate(Bundle b){android.content.res.Configuration config=getResources().getConfiguration();
         german="de".equals(config.getLocales().get(0).getLanguage());
-        dark=(config.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        dark=true;
         setTheme(dark?android.R.style.Theme_Material_NoActionBar:android.R.style.Theme_Material_Light_NoActionBar);
         super.onCreate(b);
-        ink=dark?0xffedf5f2:0xff19313b;accent=dark?0xff87dece:0xff006861;
-        background=dark?0xff101816:0xfff5f9f7;surface=dark?0xff20302c:Color.WHITE;
+        ink=0xfff1f7fc;accent=0xff57e7c7;
+        background=0xff08121c;surface=0xff112130;
         getWindow().setNavigationBarColor(dark?background:0xff183c36);
         try{history=new JSONArray(getPreferences(0).getString("reports","[]"));}catch(Exception e){history=new JSONArray();}
         selected=b==null?0:Math.min(b.getInt("selected"),Math.max(0,history.length()-1)); draw();
@@ -42,7 +42,19 @@ public class Main extends Activity {
     int dp(int n){return Math.round(getResources().getDisplayMetrics().density*n);}
     TextView label(String t,int size){TextView v=new TextView(this);v.setText(t);v.setTextColor(ink);v.setTextSize(size);v.setPadding(0,dp(5),0,dp(5));page.addView(v);return v;}
     void title(String t){TextView v=label(t,21);v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);v.setPadding(0,dp(21),0,dp(4));}
-    void button(String t,Runnable action){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setTextColor(accent);page.addView(b);b.setEnabled(!busy);b.setOnClickListener(v->action.run());}
+    void styleButton(Button b,int color){
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);shape.setCornerRadius(dp(12));
+        b.setBackgroundTintList(null);
+        b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x3357e7c7),shape,null));
+        b.setStateListAnimator(null);b.setElevation(0);b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
+    }
+    Button actionButton(){
+        Button b=new Button(this);b.setTextColor(accent);b.setAllCaps(false);styleButton(b,0xff19423f);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(4);lp.bottomMargin=dp(4);b.setLayoutParams(lp);
+        return b;
+    }
+    void button(String t,Runnable action){Button b=actionButton();b.setText(t);b.setAllCaps(false);b.setTextColor(accent);page.addView(b);b.setEnabled(!busy);b.setOnClickListener(v->action.run());}
     String fmt(double n){return String.format(german?Locale.GERMANY:Locale.ENGLISH,"%.2f",n);}
     void card(String heading) {
         page=new LinearLayout(this);
@@ -112,13 +124,14 @@ public class Main extends Activity {
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=new LinearLayout(this);
+        nav.setBackgroundColor(0xff101f2c);nav.setPadding(dp(8),dp(8),dp(8),dp(8));
         String[] tabs=german?new String[]{"Übersicht","Verlauf","Fehlerberichte"}:new String[]{"Overview","History","Bug reports"};
         for(int i=0;i<tabs.length;i++){
             int index=i;
             Button tab=new Button(this);
             tab.setText(tabs[i]);tab.setAllCaps(false);tab.setTextSize(13);
             tab.setEnabled(!busy);tab.setSelected(i==2);
-            tab.setTextColor(i==2?accent:ink);
+            styleButton(tab,i==2?0xff17443f:0x00000000);tab.setPadding(dp(2),0,dp(2),0);tab.setTextColor(i==2?accent:0xff9eb3c6);
             nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
             if(i<2)tab.setOnClickListener(v->{
                 Intent target=new Intent(this,de.ttn.akkumonitor.Dashboard.class);
@@ -126,7 +139,7 @@ public class Main extends Activity {
                 target.putExtra("history",index==1);startActivity(target);finish();
             });
         }
-        layout.addView(nav);setContentView(layout);
+        layout.addView(nav);layout.setBackgroundColor(background);if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);setContentView(layout);
         if(Build.VERSION.SDK_INT>=35)layout.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets bars=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;

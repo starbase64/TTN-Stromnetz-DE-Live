@@ -28,9 +28,9 @@ public class Dashboard extends Activity {
         super.onCreate(b);
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
-        if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(true);
-        log=new Sampler.Log(this);web=new WebView(this);web.setBackgroundColor(0xff08121c);setContentView(web);
-        if(Build.VERSION.SDK_INT>=35)web.setOnApplyWindowInsetsListener((v,in)->{
+        if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);
+        log=new Sampler.Log(this);web=new WebView(this);web.setBackgroundColor(0xff08121c);android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.setBackgroundColor(0xff08121c);frame.addView(web);setContentView(frame);
+        if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets bars=in.getInsets(WindowInsetsTypes.bars());
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;
         });
@@ -89,6 +89,7 @@ public class Dashboard extends Activity {
             o.put("level",r.level).put("current",num(r.ma,0,"mA")).put("power",num(r.ma==null||r.volts==null?null:r.ma*r.volts/1000,2,"W"));
             String[] status=de?new String[]{"—","—","Lädt","Entlädt","Lädt nicht","Voll"}:new String[]{"—","—","Charging","Discharging","Not charging","Full"};
             o.put("status",status[Math.max(0,Math.min(5,r.status))]);
+            row(rows,tr("Stromquelle (Messung)","Current reading source"),r.rawCurrent==Integer.MIN_VALUE?"—":"BatteryManager · "+r.rawCurrent+(r.milliampProfile&&Math.abs((long)r.rawCurrent)<20000?" mA":" µA"));
             row(rows,tr("Spannung","Voltage"),num(r.volts,3,"V"));row(rows,tr("Temperatur","Temperature"),num(r.temp,1,"°C"));row(rows,tr("Mittlerer Strom (System)","Average current (system)"),num(r.avg,0,"mA"));row(rows,tr("Restladung","Remaining charge"),num(r.charge,0,"mAh"));
             row(rows,tr("Technologie","Technology"),r.i.getStringExtra("technology"));
             int plug=r.i.getIntExtra("plugged",0);row(rows,tr("Stromquelle","Power source"),plug==0?tr("Akku","Battery"):plug==1?"AC":plug==2?"USB":plug==4?tr("Kabellos","Wireless"):plug==8?"Dock":"—");
