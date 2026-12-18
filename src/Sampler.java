@@ -44,6 +44,6 @@ public class Sampler extends JobService {
         Intent i=c.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         return i==null?null:new Reading(c,i);
     }
-    public boolean onStartJob(JobParameters p){try(Log log=new Log(this)){log.save(read(this));}return false;}
+    public boolean onStartJob(JobParameters p){try(Log log=new Log(this)){log.save(read(this));Widgets.refresh(this);}return false;}
     public boolean onStopJob(JobParameters p){return false;}
 }

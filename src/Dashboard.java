@@ -38,6 +38,7 @@ public class Dashboard extends Activity {
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
                 if("reports".equals(req.getUrl().getScheme()))startActivity(new Intent(Dashboard.this,de.ttn.akku.Main.class));
+                else if("widgetsettings".equals(req.getUrl().getScheme()))widgetSettings();
                 else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
             }
             public void onPageFinished(WebView w,String url){
@@ -111,6 +112,14 @@ public class Dashboard extends Activity {
             while(c.moveToNext()){JSONArray p=new JSONArray();for(int i=0;i<5;i++)p.put(c.isNull(i)?JSONObject.NULL:c.getDouble(i));points.put(p);}
         }
         web.evaluateJavascript("historyData("+points+")",null);
+    }
+    void widgetSettings(){
+        new AlertDialog.Builder(this).setTitle("Widgets").setItems(de?new String[]{"Livewerte aktivieren (alle 5 Sekunden)","Livewerte beenden","Nutzungszugriff für Displayzeit"}:new String[]{"Enable live readings (every 5 seconds)","Stop live readings","Usage access for screen time"},(d,i)->{
+            if(i==2){try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(ActivityNotFoundException ignored){}}
+            else if(i==1)stopService(new Intent(this,WidgetLive.class));
+            else if(Widgets.installed(this))startForegroundService(new Intent(this,WidgetLive.class));
+            else Toast.makeText(this,tr("Zuerst ein Widget platzieren","Place a widget first"),Toast.LENGTH_LONG).show();
+        }).show();
     }
     void checkUpdate(){
         if(checking)return;checking=true;
