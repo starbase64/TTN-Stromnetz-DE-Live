@@ -44,11 +44,12 @@ public class Dashboard extends Activity {
                 else if("chart".equals(req.getUrl().getScheme())){
                     Uri u=req.getUrl();getIntent().putExtra("history",true);
                     startActivity(new Intent(Dashboard.this,DetailChart.class).putExtra("charge","charge".equals(u.getHost())).putExtra("metric",u.getQueryParameter("metric")));
-                }else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
+                }else if("eventlog".equals(req.getUrl().getScheme()))eventAction(req.getUrl());
+                else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
                 else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
             }
             public void onPageFinished(WebView w,String url){
-                ready=true;web.evaluateJavascript("init("+de+","+hardware()+","+JSONObject.quote(BuildConfig.VERSION_NAME)+");tab("+getIntent().getBooleanExtra("history",false)+")",null);
+                ready=true;web.evaluateJavascript("init("+de+","+hardware()+","+JSONObject.quote(BuildConfig.VERSION_NAME)+");tab("+getIntent().getBooleanExtra("history",false)+");"+(getIntent().getBooleanExtra("events",false)?"openEvents()":""),null);
                 timer.removeCallbacks(tick);if(active)tick.run();
             }
         });
@@ -59,7 +60,7 @@ public class Dashboard extends Activity {
     static class WindowInsetsTypes{static int bars(){return android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout();}}
     protected void onNewIntent(Intent intent){
         super.onNewIntent(intent);setIntent(intent);
-        if(ready)web.evaluateJavascript("tab("+intent.getBooleanExtra("history",false)+")",null);
+        if(ready)web.evaluateJavascript(intent.getBooleanExtra("events",false)?"openEvents()":"tab("+intent.getBooleanExtra("history",false)+")",null);
     }
     public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
@@ -90,7 +91,7 @@ public class Dashboard extends Activity {
         Sampler.Reading r=Sampler.read(Dashboard.this);
         if(r!=null)try{
             long now=System.currentTimeMillis();boolean save=now-lastSave>=10000||lastSave==0;
-            if(save){log.save(r);lastSave=now;}
+            if(save){EventLog.get(this).record(r,"sample");log.save(r);lastSave=now;}
             JSONArray rows=new JSONArray();JSONObject o=new JSONObject();
             o.put("level",r.level).put("current",num(r.ma,0,"mA")).put("power",num(r.ma==null||r.volts==null?null:r.ma*r.volts/1000,2,"W"));
             String[] status=de?new String[]{"—","—","Lädt","Entlädt","Lädt nicht","Voll"}:new String[]{"—","—","Charging","Discharging","Not charging","Full"};
@@ -133,6 +134,21 @@ public class Dashboard extends Activity {
     protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);b.putLong("csvStart",csvStart);b.putLong("csvEnd",csvEnd);
     }
+    void eventAction(Uri u){
+        String action=u.getHost();EventLog events=EventLog.get(this);
+        if("export".equals(action)){
+            Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE,"TTN-Ereignislog-"+java.time.LocalDate.now()+".csv");
+            try{startActivityForResult(save,94);}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Dateidialog verfügbar","File picker unavailable"),Toast.LENGTH_SHORT).show();}return;
+        }
+        if("session".equals(action)){
+            if(Diagnosis.running)stopService(new Intent(this,Diagnosis.class));else startForegroundService(new Intent(this,Diagnosis.class));
+            web.postDelayed(()->{if(!isDestroyed())web.evaluateJavascript("refreshEvents()",null);},400);return;
+        }
+        if("mark".equals(action))events.record(Sampler.read(this),"user.external_power_connected");
+        long before=0;try{before=Long.parseLong(u.getQueryParameter("before"));}catch(NumberFormatException ignored){}
+        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);web.evaluateJavascript("showEvents("+page+")",null);}
+        catch(JSONException e){Toast.makeText(this,tr("Log nicht lesbar","Could not read log"),Toast.LENGTH_SHORT).show();}
+    }
     void chooseCsv(){
         String[] options=de?new String[]{"Letzte 24 Stunden","Letzte 7 Tage","Letzte 30 Tage","Gesamter gespeicherter Verlauf"}:
             new String[]{"Last 24 hours","Last 7 days","Last 30 days","All stored history"};
@@ -147,6 +163,15 @@ public class Dashboard extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==94){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null){
+                Uri file=data.getData();new Thread(()->{
+                    String message;try{message=EventLog.get(this).export(file)+tr(" Logeinträge exportiert"," log entries exported");}
+                    catch(Exception e){message=tr("CSV-Export unvollständig","CSV export incomplete");}
+                    String msg=message;runOnUiThread(()->Toast.makeText(getApplicationContext(),msg,Toast.LENGTH_LONG).show());
+                },"event-csv").start();
+            }return;
+        }
         if(request!=SAVE_HISTORY||result!=RESULT_OK||data==null||data.getData()==null)return;
         final long from=csvStart,to=csvEnd;final Uri target=data.getData();
         Toast.makeText(this,tr("CSV-Export läuft …","Exporting CSV …"),Toast.LENGTH_SHORT).show();

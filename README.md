@@ -1,6 +1,6 @@
 # TTN AkkuMonitor
 
-[Android APK · Version 1.9](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.9/TTN-AkkuMonitor-1.9.apk)
+[Android APK · Version 1.10](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.10/TTN-AkkuMonitor-1.10.apk)
 
 Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
@@ -31,3 +31,7 @@ Version 1.7: Verlaufsvorschauen zeigen 30 Minuten. Antippen öffnet die Querform
 Version 1.8: Zeitzoom mit feststehenden Achsen und stabiler Werteskala.
 
 Version 1.9: Im vergrößerten Diagramm verschiebt horizontales Wischen das Zeitfenster. Antippen setzt die Messlinie, Ziehen direkt auf der Linie bewegt den Cursor.
+
+## Ereignis-Log
+
+Lokales App-Protokoll mit Originaleinträgen und separater Einordnung. Automatische Stichproben während der Nutzung und bei Android-Hintergrundjobs. Eine manuell gestartete Diagnose nutzt einen Vordergrunddienst mit Benachrichtigung für Anschluss-, Display- und Energiesparereignisse. Gleichartige Messungen werden höchstens alle 30 Sekunden gespeichert. Aufbewahrung 366 Tage. Das CSV enthält die Felder sowie den unveränderten JSON-Eintrag. USB-Busspannung und Hardware-Unterspannung werden aus diesen Messwerten nicht bestimmt.

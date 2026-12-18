@@ -125,18 +125,18 @@ public class Main extends Activity {
         layout.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout nav=new LinearLayout(this);
         nav.setBackgroundColor(0xff101f2c);nav.setPadding(dp(8),dp(8),dp(8),dp(8));
-        String[] tabs=german?new String[]{"Übersicht","Verlauf","Fehlerberichte"}:new String[]{"Overview","History","Bug reports"};
+        String[] tabs=german?new String[]{"Übersicht","Verlauf","Fehlerberichte","Ereignis-Log"}:new String[]{"Overview","History","Bug reports","Event log"};
         for(int i=0;i<tabs.length;i++){
             int index=i;
             Button tab=new Button(this);
-            tab.setText(tabs[i]);tab.setAllCaps(false);tab.setTextSize(13);
+            tab.setText(tabs[i]);tab.setAllCaps(false);tab.setTextSize(12);
             tab.setEnabled(!busy);tab.setSelected(i==2);
             styleButton(tab,i==2?0xff17443f:0x00000000);tab.setPadding(dp(2),0,dp(2),0);tab.setTextColor(i==2?accent:0xff9eb3c6);
             nav.addView(tab,new LinearLayout.LayoutParams(0,-2,1));
-            if(i<2)tab.setOnClickListener(v->{
+            if(i!=2)tab.setOnClickListener(v->{
                 Intent target=new Intent(this,de.ttn.akkumonitor.Dashboard.class);
                 target.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                target.putExtra("history",index==1);startActivity(target);finish();
+                target.putExtra("events",index==3);target.putExtra("history",index==1);startActivity(target);finish();
             });
         }
         layout.addView(nav);layout.setBackgroundColor(background);if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);setContentView(layout);
