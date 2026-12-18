@@ -19,6 +19,8 @@ jobs:
           gradle-version: '8.9'
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          javac -d "$RUNNER_TEMP" src/ReleaseOrder.java checks/ReleaseOrderTest.java
+          java -cp "$RUNNER_TEMP" de.ttn.akkumonitor.ReleaseOrderTest
           gradle assembleRelease
           cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
       - uses: actions/upload-artifact@v4
@@ -70,5 +72,3 @@ jobs:
           file="TTN-AkkuMonitor-$VERSION.apk"
           gh release download "akku-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP/verify"
           cmp "$file" "$RUNNER_TEMP/verify/$file"
-          gh release download akku-v1.15 --repo "$GITHUB_REPOSITORY" --pattern 'TTN-AkkuMonitor-1.15.apk' --dir "$RUNNER_TEMP/previous"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/previous/TTN-AkkuMonitor-1.15.apk" | sed -n '1p'

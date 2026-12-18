@@ -248,7 +248,8 @@ public class Dashboard extends Activity {
         }finally{conn.disconnect();}
     }
     private JSONObject publishedVersion()throws Exception{
-        for(int page=1;page<=10;page++){
+        String best=null,url=null;
+        for(int page=1;;page++){
             JSONArray releases=new JSONArray(fetchUpdateData(RELEASE_API+"?per_page=30&page="+page+"&check="+System.currentTimeMillis()));
             for(int i=0;i<releases.length();i++){
                 JSONObject release=releases.getJSONObject(i);
@@ -259,16 +260,18 @@ public class Dashboard extends Activity {
                 for(int j=0;j<assets.length();j++){
                     JSONObject asset=assets.getJSONObject(j);
                     if(!apk.equals(asset.optString("name"))||!"uploaded".equals(asset.optString("state")))continue;
-                    JSONObject v=new JSONObject(fetchUpdateData("https://raw.githubusercontent.com/starbase64/TTN-Stromnetz-DE-Live/"+tag+"/version.json"));
-                    if(!name.equals(v.getString("name"))||v.getInt("code")<=0)throw new IOException("Release metadata");
+                    if(best!=null && ReleaseOrder.compare(name,best)<=0)continue;
                     String download=asset.getString("browser_download_url");
                     if(!download.equals(RELEASES+"/download/"+tag+"/"+apk))throw new IOException("Unexpected asset URL");
-                    return v.put("download",download);
+                    best=name;url=download;
                 }
             }
             if(releases.length()<30)break;
         }
-        throw new IOException("Release missing");
+        if(best==null)throw new IOException("Release missing");
+        JSONObject v=new JSONObject(fetchUpdateData("https://raw.githubusercontent.com/starbase64/TTN-Stromnetz-DE-Live/akku-v"+best+"/version.json"));
+        if(!best.equals(v.getString("name"))||v.getInt("code")<=0)throw new IOException("Release metadata");
+        return v.put("download",url);
     }
     private void openReleaseLink(String url){
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
@@ -291,7 +294,9 @@ public class Dashboard extends Activity {
                 String message=tr("Installiert: ","Installed: ")+BuildConfig.VERSION_NAME;
                 message+=release==null?"\n"+tr("Abruf fehlgeschlagen: ","Check failed: ")+reason:"\n"+tr("Auf GitHub: ","On GitHub: ")+latest;
                 AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(newer?tr("Update verfügbar","Update available"):release==null?tr("Updateprüfung fehlgeschlagen","Update check failed"):tr("Version ist aktuell","Version is up to date")).setMessage(message);
-                if(release!=null){
+                if(release!=null && release.optInt("code")<BuildConfig.VERSION_CODE){
+                    dialog.setTitle(tr("Installierte Version ist neuer","Installed version is newer")).setPositiveButton(android.R.string.ok,null);
+                }else if(release!=null){
                     String url=release.optString("download");
                     android.widget.LinearLayout body=new android.widget.LinearLayout(this);
                     body.setOrientation(android.widget.LinearLayout.VERTICAL);
