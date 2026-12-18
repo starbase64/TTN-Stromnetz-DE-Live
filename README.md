@@ -1,10 +1,10 @@
 # TTN AkkuMonitor
 
-[Android APK · Version 1.5](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.5/TTN-AkkuMonitor-1.5.apk)
+[Android APK · Version 1.6](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.6/TTN-AkkuMonitor-1.6.apk)
 
 Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
-Strom und Leistung zeigen den Nettofluss am Akku. Android entscheidet, welche Messwerte verfügbar sind. Der Verlauf speichert sieben Tage lokal. Bei geöffneter App wird alle zehn Sekunden gespeichert. Im Hintergrund plant Android periodische Stichproben, die sich im Energiesparmodus verschieben können. Die Diagramme und die 24-Stunden-Statistik verwenden Minutenmittel. Kamera- und Sensorinformationen kommen aus öffentlichen Android-Schnittstellen. Nur die manuelle Updateprüfung benötigt Internet.
+Strom und Leistung zeigen den Nettofluss am Akku. Android entscheidet, welche Messwerte verfügbar sind. Der Verlauf speichert 366 Tage lokal. Bei geöffneter App wird alle zehn Sekunden gespeichert. Im Hintergrund plant Android periodische Stichproben, die sich im Energiesparmodus verschieben können. Die Diagramme und die 24-Stunden-Statistik verwenden Minutenmittel. Kamera- und Sensorinformationen kommen aus öffentlichen Android-Schnittstellen. Nur die manuelle Updateprüfung benötigt Internet.
 
 ## Build
 
@@ -23,3 +23,5 @@ Das flexible Widget zeigt zusätzlich die Akkutemperatur. Links öffnet es die A
 Version 1.4 berücksichtigt den Strom-Messbereich des SM-S928B mit Build CP2A.260605.016. Der Rohwert und die verwendete Einheit stehen in den Akkudetails. Die Anpassung gilt für neue Messungen.
 
 Version 1.5 startet den Live-Dienst bei platzierten Widgets automatisch. Bei aktivem Display erfolgt alle fünf Sekunden eine Messung; die flexible Übersicht zeigt die Messzeit mit Sekunden. Ein ausdrücklich deaktivierter Livebetrieb bleibt deaktiviert.
+
+Version 1.6: Im Reiter Verlauf können die einzelnen Messpunkte für 24 Stunden, 7 Tage, 30 Tage oder den gesamten gespeicherten Verlauf (366 Tage) als CSV exportiert werden. Zeitstempel in UTC. Spannung und berechnete Nettoleistung sind für neue Messungen verfügbar. Die Kurzzeitdiagramme zeigen weiterhin bis zu sieben Tage.

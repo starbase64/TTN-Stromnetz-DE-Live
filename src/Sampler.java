@@ -7,9 +7,9 @@ import android.database.Cursor;
 
 public class Sampler extends JobService {
     static class Log extends SQLiteOpenHelper {
-        Log(Context c){super(c,"battery.db",null,1);}
-        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE samples(t INTEGER PRIMARY KEY, level REAL, ma REAL, temp REAL, mode INTEGER)");}
-        public void onUpgrade(SQLiteDatabase db,int old,int next){}
+        Log(Context c){super(c,"battery.db",null,2);}
+        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE samples(t INTEGER PRIMARY KEY, level REAL, ma REAL, temp REAL, mode INTEGER, volts REAL)");}
+        public void onUpgrade(SQLiteDatabase db,int old,int next){if(old<2)db.execSQL("ALTER TABLE samples ADD COLUMN volts REAL");}
         void save(Reading r){
             if(r==null||r.level<0)return;
             SQLiteDatabase db=getWritableDatabase();
@@ -17,9 +17,10 @@ public class Sampler extends JobService {
             ContentValues v=new ContentValues();
             v.put("t",now/10000*10000);v.put("level",r.level);v.put("mode",r.mode);
             if(r.ma!=null)v.put("ma",r.ma);
+            if(r.volts!=null)v.put("volts",r.volts);
             if(r.temp!=null)v.put("temp",r.temp);
             db.insertWithOnConflict("samples",null,v,SQLiteDatabase.CONFLICT_REPLACE);
-            db.delete("samples","t<?",new String[]{Long.toString(now-7L*86400000)});
+            db.delete("samples","t<?",new String[]{Long.toString(now-366L*86400000)});
         }
     }
     static class Reading {

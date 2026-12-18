@@ -26,6 +26,7 @@ public class Dashboard extends Activity {
     private String tr(String d,String e){return de?d:e;}
     public void onCreate(Bundle b){
         super.onCreate(b);
+        if(b!=null){csvStart=b.getLong("csvStart");csvEnd=b.getLong("csvEnd");}
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
         if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);
@@ -39,6 +40,7 @@ public class Dashboard extends Activity {
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
                 if("reports".equals(req.getUrl().getScheme()))startActivity(new Intent(Dashboard.this,de.ttn.akku.Main.class));
                 else if("widgetsettings".equals(req.getUrl().getScheme()))widgetSettings();
+                else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
                 else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
             }
             public void onPageFinished(WebView w,String url){
@@ -121,6 +123,38 @@ public class Dashboard extends Activity {
             else if(Widgets.installed(this))WidgetLive.enable(this,true);
             else Toast.makeText(this,tr("Zuerst ein Widget platzieren","Place a widget first"),Toast.LENGTH_LONG).show();
         }).show();
+    }
+    private long csvStart,csvEnd;
+    private static final int SAVE_HISTORY=93;
+    protected void onSaveInstanceState(Bundle b){
+        super.onSaveInstanceState(b);b.putLong("csvStart",csvStart);b.putLong("csvEnd",csvEnd);
+    }
+    void chooseCsv(){
+        String[] options=de?new String[]{"Letzte 24 Stunden","Letzte 7 Tage","Letzte 30 Tage","Gesamter gespeicherter Verlauf"}:
+            new String[]{"Last 24 hours","Last 7 days","Last 30 days","All stored history"};
+        new AlertDialog.Builder(this).setTitle(tr("Zeitraum für CSV","CSV period")).setItems(options,(dialog,index)->{
+            csvEnd=System.currentTimeMillis();csvStart=csvEnd-new int[]{1,7,30,366}[index]*86400000L;
+            Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/csv").putExtra(Intent.EXTRA_TITLE,"TTN-AkkuMonitor-"+java.time.LocalDate.now()+".csv");
+            try{startActivityForResult(save,SAVE_HISTORY);}catch(ActivityNotFoundException e){
+                Toast.makeText(this,tr("Kein Dateidialog verfügbar","File picker unavailable"),Toast.LENGTH_LONG).show();
+            }
+        }).show();
+    }
+    protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=SAVE_HISTORY||result!=RESULT_OK||data==null||data.getData()==null)return;
+        final long from=csvStart,to=csvEnd;final Uri target=data.getData();
+        Toast.makeText(this,tr("CSV-Export läuft …","Exporting CSV …"),Toast.LENGTH_SHORT).show();
+        new Thread(()->{
+            String message;
+            try{
+                long count=HistoryCsv.write(getApplicationContext(),target,from,to,de);
+                message=count+tr(" Messpunkte exportiert"," readings exported");
+            }catch(Exception e){message=tr("CSV-Export unvollständig. Bitte erneut exportieren.","CSV export incomplete. Please export again.");}
+            final String feedback=message;
+            runOnUiThread(()->Toast.makeText(getApplicationContext(),feedback,Toast.LENGTH_LONG).show());
+        },"battery-csv").start();
     }
     void checkUpdate(){
         if(checking)return;checking=true;
