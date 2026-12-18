@@ -1,13 +1,15 @@
 plugins { id 'com.android.application' version '8.7.3' }
+def appVersion = new groovy.json.JsonSlurper().parse(file('version.json'))
 android {
+    buildFeatures { buildConfig true }
     namespace 'de.ttn.akkumonitor'
     compileSdk 35
     defaultConfig {
         applicationId 'de.ttn.akkumonitor'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode appVersion.code
+        versionName appVersion.name
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'

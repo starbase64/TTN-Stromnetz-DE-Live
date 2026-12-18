@@ -37,10 +37,11 @@ public class Dashboard extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
-                if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
+                if("reports".equals(req.getUrl().getScheme()))startActivity(new Intent(Dashboard.this,de.ttn.akku.Main.class));
+                else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
             }
             public void onPageFinished(WebView w,String url){
-                ready=true;web.evaluateJavascript("init("+de+","+hardware()+")",null);
+                ready=true;web.evaluateJavascript("init("+de+","+hardware()+","+JSONObject.quote(BuildConfig.VERSION_NAME)+");tab("+getIntent().getBooleanExtra("history",false)+")",null);
                 timer.removeCallbacks(tick);if(active)tick.run();
             }
         });
@@ -49,6 +50,10 @@ public class Dashboard extends Activity {
         if(jobs.getPendingJob(73)==null)jobs.schedule(new JobInfo.Builder(73,new ComponentName(this,Sampler.class)).setPeriodic(900000).build());
     }
     static class WindowInsetsTypes{static int bars(){return android.view.WindowInsets.Type.systemBars()|android.view.WindowInsets.Type.displayCutout();}}
+    protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);setIntent(intent);
+        if(ready)web.evaluateJavascript("tab("+intent.getBooleanExtra("history",false)+")",null);
+    }
     public void onResume(){super.onResume();active=true;lastHistory=0;if(ready)tick.run();}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
     public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
