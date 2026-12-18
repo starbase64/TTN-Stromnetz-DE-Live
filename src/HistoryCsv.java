@@ -11,7 +11,7 @@ import java.time.Instant;
 
 final class HistoryCsv {
     // Limit each read so SQLite's cursor window never needs to hold the full history.
-    static final String QUERY="SELECT t,level,ma,temp,mode,volts FROM samples WHERE t>=? AND t<=? ORDER BY t LIMIT 2048";
+    static final String QUERY="SELECT t,level,ma,temp,mode,volts,charge,avg_ma,display,interactive,idle,saver,plugged FROM samples WHERE t>=? AND t<=? ORDER BY t LIMIT 2048";
     static long write(Context context,Uri target,long from,long until,boolean de)throws IOException{
         long count=0,next=from;
         try(Sampler.Log log=new Sampler.Log(context);
@@ -21,8 +21,8 @@ final class HistoryCsv {
             try(BufferedWriter writer=new BufferedWriter(new OutputStreamWriter(out,StandardCharsets.UTF_8),65536)){
                 writer.write('\ufeff');
                 String sep=de?";":",";
-                writer.write(de?"Zeit_UTC;Akkustand_Prozent;Strom_mA;Temperatur_C;Modus;Spannung_V;Leistung_W":
-                    "Time_UTC,Level_percent,Current_mA,Temperature_C,Mode,Voltage_V,Power_W");
+                writer.write(de?"Zeit_UTC;Akkustand_Prozent;Strom_mA;Temperatur_C;Modus;Spannung_V;Leistung_W;Restladung_mAh;Mittlerer_Strom_mA;Displayzustand;Interaktiv;Geraet_Doze;Energiesparen;Stromquelle_Code":
+                    "Time_UTC,Level_percent,Current_mA,Temperature_C,Mode,Voltage_V,Power_W,Remaining_mAh,Average_current_mA,Display_state,Interactive,Device_idle,Power_save,Plug_type_code");
                 writer.write("\r\n");
                 while(next<=until){
                     int batch=0;
@@ -34,6 +34,10 @@ final class HistoryCsv {
                             writer.write(sep);writer.write(mode>0?(de?"Laden":"Charging"):mode<0?(de?"Entladen":"Discharging"):(de?"Neutral":"Neutral"));
                             writer.write(sep);if(!c.isNull(5))writer.write(number(c.getDouble(5),de));
                             writer.write(sep);if(!c.isNull(5)&&!c.isNull(2))writer.write(number(c.getDouble(5)*c.getDouble(2)/1000.0,de));
+                            for(int col=6;col<=12;col++){
+                                writer.write(sep);
+                                if(!c.isNull(col))writer.write(col<8?number(c.getDouble(col),de):c.getString(col));
+                            }
                             writer.write("\r\n");next=time+1;batch++;count++;
                         }
                     }

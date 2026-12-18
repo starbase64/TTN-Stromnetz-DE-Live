@@ -40,6 +40,7 @@ final class EventLog extends SQLiteOpenHelper {
         try{
             JSONObject raw=new JSONObject().put("time_utc",Instant.ofEpochMilli(now).toString()).put("event",action)
                 .put("plugged",plug).put("status",r.status).put("health",health).put("thermal_status",thermal)
+                .put("charge_mAh",r.charge).put("avg_current_mA",r.avg).put("display_state",r.display).put("device_idle",r.idle)
                 .put("interactive",screen).put("power_save",saver).put("level_pct",r.level)
                 .put("current_raw",r.rawCurrent==Integer.MIN_VALUE?JSONObject.NULL:r.rawCurrent)
                 .put("current_mA",r.ma==null?JSONObject.NULL:r.ma).put("battery_voltage_mV",r.i.hasExtra("voltage")?r.i.getIntExtra("voltage",0):JSONObject.NULL)
@@ -91,7 +92,7 @@ final class EventLog extends SQLiteOpenHelper {
             JSONObject j=new JSONObject(stored);
             warning=j.getString("time_utc")+" · "+DrainWatch.description(j,de);
             JSONArray packages=j.optJSONArray("usage_events");
-            if(packages!=null&&packages.length()>0)warning+=" · "+packages.join(", ").replace("\"","");
+            if(packages!=null&&packages.length()>0)warning+=(de?" · Zeitgleich aktive Apps: ":" · Apps active during this period: ")+packages.join(", ").replace("\"","");
         }
         return new JSONObject().put("watching",DrainWatch.prefs(app).getBoolean("enabled",true)).put("lastWarning",warning).put("lines",lines).put("notes",notes).put("before",more?last:0);
     }
