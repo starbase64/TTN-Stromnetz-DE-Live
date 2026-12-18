@@ -32,6 +32,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: unsigned
@@ -52,8 +53,22 @@ jobs:
           file="TTN-AkkuMonitor-$version.apk"
           "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out "$file" unsigned.apk
           "$bt/apksigner" verify --verbose --print-certs "$file"
+          metadata=$("$bt/aapt" dump badging "$file" | sed -n '1p')
+          code=$(jq -er .code version.json)
+          [[ "$metadata" == *"name='de.ttn.akkumonitor'"* && "$metadata" == *"versionCode='$code'"* && "$version" == "$(jq -er .name version.json)" ]]
+          echo "Verified APK: $metadata"
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Publish signed APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "akku-v$VERSION" --latest=false "TTN-AkkuMonitor-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN AkkuMonitor $VERSION" --notes "Live battery and hardware dashboard with local charge and discharge history."
+      - name: Verify published download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          file="TTN-AkkuMonitor-$VERSION.apk"
+          gh release download "akku-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP/verify"
+          cmp "$file" "$RUNNER_TEMP/verify/$file"
+          gh release download akku-v1.15 --repo "$GITHUB_REPOSITORY" --pattern 'TTN-AkkuMonitor-1.15.apk' --dir "$RUNNER_TEMP/previous"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$RUNNER_TEMP/previous/TTN-AkkuMonitor-1.15.apk" | sed -n '1p'
