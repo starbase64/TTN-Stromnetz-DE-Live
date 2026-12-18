@@ -1,5 +1,8 @@
 name: Android build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [akku-monitor]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,7 +19,6 @@ jobs:
           gradle-version: '8.9'
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
-          python3 localize.py
           gradle assembleRelease
           cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
       - uses: actions/upload-artifact@v4
@@ -25,7 +27,7 @@ jobs:
           path: unsigned.apk
   release:
     needs: build
-    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
+    if: github.ref == 'refs/heads/akku-monitor' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -47,11 +49,11 @@ jobs:
           bt="$ANDROID_HOME/build-tools/35.0.0"
           version=$("$bt/aapt" dump badging unsigned.apk | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
           [[ "$version" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]
-          file="TTN-Stromnetz-DE-Live-$version.apk"
+          file="TTN-AkkuMonitor-$version.apk"
           "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out "$file" unsigned.apk
           "$bt/apksigner" verify --verbose --print-certs "$file"
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Publish signed APK
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "TTN-Stromnetz-DE-Live-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN Stromnetz DE Live $VERSION" --generate-notes
+        run: gh release create "akku-v$VERSION" --latest=false "TTN-AkkuMonitor-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN AkkuMonitor $VERSION" --notes "Live battery and hardware dashboard with local charge and discharge history."

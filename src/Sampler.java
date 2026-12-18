@@ -1,0 +1,49 @@
+package de.ttn.akkumonitor;
+import android.app.job.*;
+import android.content.*;
+import android.database.sqlite.*;
+import android.os.*;
+import android.database.Cursor;
+
+public class Sampler extends JobService {
+    static class Log extends SQLiteOpenHelper {
+        Log(Context c){super(c,"battery.db",null,1);}
+        public void onCreate(SQLiteDatabase db){db.execSQL("CREATE TABLE samples(t INTEGER PRIMARY KEY, level REAL, ma REAL, temp REAL, mode INTEGER)");}
+        public void onUpgrade(SQLiteDatabase db,int old,int next){}
+        void save(Reading r){
+            if(r==null||r.level<0)return;
+            SQLiteDatabase db=getWritableDatabase();
+            long now=System.currentTimeMillis();
+            ContentValues v=new ContentValues();
+            v.put("t",now/10000*10000);v.put("level",r.level);v.put("mode",r.mode);
+            if(r.ma!=null)v.put("ma",r.ma);
+            if(r.temp!=null)v.put("temp",r.temp);
+            db.insertWithOnConflict("samples",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+            db.delete("samples","t<?",new String[]{Long.toString(now-7L*86400000)});
+        }
+    }
+    static class Reading {
+        Intent i; double level; Double ma,temp,volts,avg,charge;int mode,status;
+        Reading(Context c,Intent intent){
+            i=intent;int scale=i.getIntExtra("scale",0),raw=i.getIntExtra("level",-1);
+            level=scale>0&&raw>=0?100.0*raw/scale:-1;
+            BatteryManager bm=c.getSystemService(BatteryManager.class);
+            ma=property(bm,BatteryManager.BATTERY_PROPERTY_CURRENT_NOW);
+            avg=property(bm,BatteryManager.BATTERY_PROPERTY_CURRENT_AVERAGE);
+            charge=property(bm,BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
+            temp=i.hasExtra("temperature")?i.getIntExtra("temperature",0)/10.0:null;
+            int mv=i.getIntExtra("voltage",0);volts=mv>0?mv/1000.0:null;
+            status=i.getIntExtra("status",1);
+            mode=ma!=null&&ma!=0?(ma>0?1:-1):status==2?1:status==3?-1:0;
+        }
+        Double property(BatteryManager bm,int id){
+            int n=bm.getIntProperty(id);return n==Integer.MIN_VALUE?null:n/1000.0;
+        }
+    }
+    static Reading read(Context c){
+        Intent i=c.registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        return i==null?null:new Reading(c,i);
+    }
+    public boolean onStartJob(JobParameters p){try(Log log=new Log(this)){log.save(read(this));}return false;}
+    public boolean onStopJob(JobParameters p){return false;}
+}
