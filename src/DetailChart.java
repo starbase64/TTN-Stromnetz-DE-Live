@@ -73,7 +73,7 @@ public class DetailChart extends Activity {
                     double pad=lower==upper?1:(upper-lower)*.04;
                     graph.yMin=lower-pad;graph.yMax=upper+pad;graph.bounds=true;
                 }
-                graph.points=list;graph.bucket=bucket;graph.invalidate();reading.setText(list.isEmpty()?tr("Keine Messpunkte im Zeitraum","No readings in this period"):tr("Messlinie durch Antippen und Ziehen bewegen","Tap and drag to move the measurement cursor"));if(selection>=0)select(selection);});
+                graph.points=list;graph.bucket=bucket;graph.invalidate();reading.setText(list.isEmpty()?tr("Keine Messpunkte im Zeitraum","No readings in this period"):tr("Wischen: Zeitraum verschieben · Tippen: Messlinie setzen und am Strich ziehen","Swipe to pan · Tap to place the cursor, then drag its line"));if(selection>=0)select(selection);});
         },70,TimeUnit.MILLISECONDS);
     }
     void select(long time){
@@ -128,7 +128,28 @@ public class DetailChart extends Activity {
             if(selection>=0){p.setColor(TEXT);float xx=x(selection);c.drawLine(xx,top,xx,bottom,p);}
             c.restore();
         }
-        public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN)pinched=false;if(e.getPointerCount()>1)pinched=true;scale.onTouchEvent(e);
-            if(!pinched&&(e.getActionMasked()==MotionEvent.ACTION_DOWN||e.getActionMasked()==MotionEvent.ACTION_MOVE||e.getActionMasked()==MotionEvent.ACTION_UP))select(left+Math.round(fraction(e.getX())*(right-left)));return true;}
+        float downX;long downLeft,downSpan;boolean dragging,cursorDrag;
+        public boolean onTouchEvent(MotionEvent event){
+            int action=event.getActionMasked();float touchX=event.getX();
+            if(action==MotionEvent.ACTION_DOWN){
+                pinched=false;dragging=false;downX=touchX;downLeft=left;downSpan=right-left;
+                cursorDrag=selection>=0&&Math.abs(touchX-x(selection))<=dp(16);
+            }
+            if(event.getPointerCount()>1)pinched=true;
+            scale.onTouchEvent(event);
+            if(pinched||action==MotionEvent.ACTION_CANCEL)return true;
+            if(action==MotionEvent.ACTION_MOVE||action==MotionEvent.ACTION_UP){
+                float distance=touchX-downX;
+                if(Math.abs(distance)>ViewConfiguration.get(getContext()).getScaledTouchSlop())dragging=true;
+                if(dragging&&!cursorDrag){
+                    int plotWidth=Math.max(1,getWidth()-dp(66));
+                    long offset=Math.round((double)distance*downSpan/plotWidth);
+                    window(downLeft-offset,downSpan);
+                }else if(dragging||action==MotionEvent.ACTION_UP){
+                    select(left+Math.round(fraction(touchX)*(right-left)));
+                }
+            }
+            return true;
+        }
     }
 }

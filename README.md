@@ -1,6 +1,6 @@
 # TTN AkkuMonitor
 
-[Android APK · Version 1.8](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.8/TTN-AkkuMonitor-1.8.apk)
+[Android APK · Version 1.9](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.9/TTN-AkkuMonitor-1.9.apk)
 
 Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
@@ -29,3 +29,5 @@ Version 1.6: Im Reiter Verlauf können die einzelnen Messpunkte für 24 Stunden,
 Version 1.7: Verlaufsvorschauen zeigen 30 Minuten. Antippen öffnet die Querformatansicht für 24 Stunden, Monat, drei Monate, Jahr oder einen Kalendertag. Zwei-Finger-Zoom und Zoomtasten verändern den Zeitraum. Die Messlinie zeigt den zeitlich nächsten Originalmesspunkt des gewählten Modus.
 
 Version 1.8: Zeitzoom mit feststehenden Achsen und stabiler Werteskala.
+
+Version 1.9: Im vergrößerten Diagramm verschiebt horizontales Wischen das Zeitfenster. Antippen setzt die Messlinie, Ziehen direkt auf der Linie bewegt den Cursor.
