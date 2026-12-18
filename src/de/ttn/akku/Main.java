@@ -189,7 +189,7 @@ public class Main extends Activity {
             graphs(r);
             card(tr("Breakdown","Einzelwerte"));
             LinearLayout panel=page;
-            Button toggle=new Button(this);toggle.setText(tr("Show technical details","Technische Details anzeigen"));toggle.setAllCaps(false);panel.addView(toggle);
+            Button toggle=actionButton();toggle.setText(tr("Show technical details","Technische Details anzeigen"));toggle.setAllCaps(false);panel.addView(toggle);
             LinearLayout details=new LinearLayout(this);details.setOrientation(1);panel.addView(details);page=details;
             label(r.getString("name"),14);
             rows(r,"components",tr("Device features","Gerätefunktionen"),"mAh",false);
@@ -276,7 +276,7 @@ public class Main extends Activity {
         label(report==null?tr("Open a bug report to view your battery timeline.","Öffne einen Fehlerbericht, um deinen Akkuverlauf zu sehen."):
             tr("This analysis has fewer than two usable readings at different times. Open the original Android bug report ZIP. Usage totals alone cannot show when the level changed.","Diese Auswertung enthält weniger als zwei nutzbare Akkustände zu unterschiedlichen Zeiten. Öffne die ursprüngliche Android-Fehlerbericht-ZIP. Aus Summenwerten allein lässt sich der zeitliche Verlauf nicht ablesen."),15);
         LinearLayout host=page;
-        Button demo=new Button(this);demo.setAllCaps(false);demo.setText(tr("Try an example curve","Beispielkurve ausprobieren"));host.addView(demo);
+        Button demo=actionButton();demo.setAllCaps(false);demo.setText(tr("Try an example curve","Beispielkurve ausprobieren"));host.addView(demo);
         demo.setOnClickListener(v->{
             LinearLayout previous=page;page=host;
             try{

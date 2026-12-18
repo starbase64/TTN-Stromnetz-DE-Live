@@ -55,7 +55,7 @@ public class Dashboard extends Activity {
         super.onNewIntent(intent);setIntent(intent);
         if(ready)web.evaluateJavascript("tab("+intent.getBooleanExtra("history",false)+")",null);
     }
-    public void onResume(){super.onResume();Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
+    public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
     public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
@@ -117,8 +117,8 @@ public class Dashboard extends Activity {
     void widgetSettings(){
         new AlertDialog.Builder(this).setTitle("Widgets").setItems(de?new String[]{"Livewerte aktivieren (alle 5 Sekunden)","Livewerte beenden","Nutzungszugriff für Displayzeit"}:new String[]{"Enable live readings (every 5 seconds)","Stop live readings","Usage access for screen time"},(d,i)->{
             if(i==2){try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(ActivityNotFoundException ignored){}}
-            else if(i==1)stopService(new Intent(this,WidgetLive.class));
-            else if(Widgets.installed(this))startForegroundService(new Intent(this,WidgetLive.class));
+            else if(i==1)WidgetLive.enable(this,false);
+            else if(Widgets.installed(this))WidgetLive.enable(this,true);
             else Toast.makeText(this,tr("Zuerst ein Widget platzieren","Place a widget first"),Toast.LENGTH_LONG).show();
         }).show();
     }

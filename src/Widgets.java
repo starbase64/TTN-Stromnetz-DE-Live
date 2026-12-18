@@ -30,7 +30,7 @@ public class Widgets extends AppWidgetProvider {
         return false;
     }
     static PendingIntent open(Context c){return PendingIntent.getActivity(c,0,new Intent(c,Dashboard.class).setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);}
-    public void onUpdate(Context c,AppWidgetManager m,int[] ids){refresh(c);}
+    public void onUpdate(Context c,AppWidgetManager m,int[] ids){refresh(c);WidgetLive.ensure(c);}
     public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,Bundle options){refresh(c);}
     public void onDisabled(Context c){if(!installed(c))c.stopService(new Intent(c,WidgetLive.class));}
     static void unplugged(Context c){long now=System.currentTimeMillis();c.getSharedPreferences("widget_cycle",0).edit().putLong("start",now).putLong("end",0).putBoolean("plug",false).putBoolean("partial",false).apply();}
@@ -64,7 +64,7 @@ public class Widgets extends AppWidgetProvider {
             ma=number(r.ma,0,"mA");watt=number(r.volts==null||r.ma==null?null:r.volts*r.ma/1000,2,"W");
             level=r.level<0?"—":number(r.level,0,"%");temp=number(r.temp,1,"°C");volt=number(r.volts,2,"V");
             status=r.status==5?(german?"Voll":"Full"):r.status==2?(german?"Lädt":"Charging"):r.status==3?(german?"Entlädt":"Discharging"):(german?"Bereit":"Idle");
-            time=android.text.format.DateFormat.getTimeFormat(c).format(new Date());
+            time=new java.text.SimpleDateFormat("HH:mm:ss",Locale.getDefault()).format(new Date());
             long now=System.currentTimeMillis();
             SharedPreferences p=c.getSharedPreferences("widget_cycle",0);
             long start=p.getLong("start",0),end=p.getLong("end",0);

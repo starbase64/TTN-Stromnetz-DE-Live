@@ -3,6 +3,15 @@ import android.app.*;
 import android.content.*;
 import android.os.*;
 public class WidgetLive extends Service {
+    static void enable(Context c,boolean enabled){
+        c.getSharedPreferences("widget_live",0).edit().putBoolean("enabled",enabled).apply();
+        if(enabled)ensure(c);else c.stopService(new Intent(c,WidgetLive.class));
+    }
+    static void ensure(Context c){
+        if(!Widgets.installed(c)||!c.getSharedPreferences("widget_live",0).getBoolean("enabled",true))return;
+        try{c.startForegroundService(new Intent(c,WidgetLive.class));}
+        catch(IllegalStateException restricted){android.util.Log.i("TTNWidgets","Will resume on the next foreground entry",restricted);}
+    }
     final Handler timer=new Handler(Looper.getMainLooper());
     final Runnable tick=new Runnable(){public void run(){
         if(!Widgets.installed(WidgetLive.this)){stopSelf();return;}

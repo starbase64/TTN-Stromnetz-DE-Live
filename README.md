@@ -1,6 +1,6 @@
 # TTN AkkuMonitor
 
-[Android APK · Version 1.4](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.4/TTN-AkkuMonitor-1.4.apk)
+[Android APK · Version 1.5](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.5/TTN-AkkuMonitor-1.5.apk)
 
 Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
@@ -21,3 +21,5 @@ Zehn kompakte Widgets und eine horizontal und vertikal skalierbare Übersicht. U
 Das flexible Widget zeigt zusätzlich die Akkutemperatur. Links öffnet es die App, rechts schaltet es die hintere Taschenlampe um. Ohne verwertbare Android-Nutzungsereignisse wird bei Livebetrieb mindestens die beobachtete Displayzeit (≥) angezeigt.
 
 Version 1.4 berücksichtigt den Strom-Messbereich des SM-S928B mit Build CP2A.260605.016. Der Rohwert und die verwendete Einheit stehen in den Akkudetails. Die Anpassung gilt für neue Messungen.
+
+Version 1.5 startet den Live-Dienst bei platzierten Widgets automatisch. Bei aktivem Display erfolgt alle fünf Sekunden eine Messung; die flexible Übersicht zeigt die Messzeit mit Sekunden. Ein ausdrücklich deaktivierter Livebetrieb bleibt deaktiviert.
