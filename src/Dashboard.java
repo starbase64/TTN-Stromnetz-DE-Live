@@ -91,7 +91,7 @@ public class Dashboard extends Activity {
         Sampler.Reading r=Sampler.read(Dashboard.this);
         if(r!=null)try{
             long now=System.currentTimeMillis();boolean save=now-lastSave>=10000||lastSave==0;
-            if(save){EventLog.get(this).record(r,"sample");log.save(r);lastSave=now;}
+            if(save){EventLog.get(Dashboard.this).record(r,"sample");log.save(r);lastSave=now;}
             JSONArray rows=new JSONArray();JSONObject o=new JSONObject();
             o.put("level",r.level).put("current",num(r.ma,0,"mA")).put("power",num(r.ma==null||r.volts==null?null:r.ma*r.volts/1000,2,"W"));
             String[] status=de?new String[]{"—","—","Lädt","Entlädt","Lädt nicht","Voll"}:new String[]{"—","—","Charging","Discharging","Not charging","Full"};
