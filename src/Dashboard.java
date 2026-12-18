@@ -210,22 +210,62 @@ public class Dashboard extends Activity {
             runOnUiThread(()->Toast.makeText(getApplicationContext(),feedback,Toast.LENGTH_LONG).show());
         },"battery-csv").start();
     }
+    private static final String RELEASES="https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases";
+    private static final String RELEASE_API="https://api.github.com/repos/starbase64/TTN-Stromnetz-DE-Live/releases";
+    private String fetchUpdateData(String url)throws Exception{
+        HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
+        try{
+            conn.setConnectTimeout(8000);conn.setReadTimeout(8000);conn.setUseCaches(false);
+            conn.setRequestProperty("User-Agent","TTN-AkkuMonitor/"+BuildConfig.VERSION_NAME);
+            conn.setRequestProperty("Cache-Control","no-cache");
+            int status=conn.getResponseCode();
+            if(status!=200)throw new IOException("HTTP "+status);
+            try(Scanner sc=new Scanner(conn.getInputStream(),"UTF-8")){return sc.useDelimiter("\\A").next();}
+        }finally{conn.disconnect();}
+    }
+    private JSONObject publishedVersion()throws Exception{
+        for(int page=1;page<=10;page++){
+            JSONArray releases=new JSONArray(fetchUpdateData(RELEASE_API+"?per_page=30&page="+page+"&check="+System.currentTimeMillis()));
+            for(int i=0;i<releases.length();i++){
+                JSONObject release=releases.getJSONObject(i);
+                String tag=release.optString("tag_name");
+                if(release.optBoolean("draft")||release.optBoolean("prerelease")||!tag.matches("akku-v[0-9]+(\\.[0-9]+)+"))continue;
+                String name=tag.substring(6),apk="TTN-AkkuMonitor-"+name+".apk";
+                JSONArray assets=release.getJSONArray("assets");
+                for(int j=0;j<assets.length();j++){
+                    JSONObject asset=assets.getJSONObject(j);
+                    if(!apk.equals(asset.optString("name"))||!"uploaded".equals(asset.optString("state")))continue;
+                    JSONObject v=new JSONObject(fetchUpdateData("https://raw.githubusercontent.com/starbase64/TTN-Stromnetz-DE-Live/"+tag+"/version.json"));
+                    if(!name.equals(v.getString("name"))||v.getInt("code")<=0)throw new IOException("Release metadata");
+                    return v;
+                }
+            }
+            if(releases.length()<30)break;
+        }
+        throw new IOException("Release missing");
+    }
     void checkUpdate(){
         if(checking)return;checking=true;
+        Toast.makeText(this,tr("Suche nach veröffentlichten Updates …","Checking published releases …"),Toast.LENGTH_SHORT).show();
         new Thread(()->{
-            String version=null;int code=-1;HttpURLConnection conn=null;
-            try{conn=(HttpURLConnection)new URL("https://raw.githubusercontent.com/starbase64/TTN-Stromnetz-DE-Live/akku-monitor/version.json").openConnection();
-                conn.setConnectTimeout(8000);conn.setReadTimeout(8000);conn.setUseCaches(false);
-                try(Scanner sc=new Scanner(conn.getInputStream(),"UTF-8")){JSONObject o=new JSONObject(sc.useDelimiter("\\A").next());version=o.getString("name");if(version.matches("[0-9]+(\\.[0-9]+)+"))code=o.getInt("code");}
-            }catch(Exception ignored){}finally{if(conn!=null)conn.disconnect();}
-            final String ver=version;final int available=code;
-            runOnUiThread(()->{checking=false;if(isFinishing()||isDestroyed())return;
-                int installed;try{installed=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;}catch(Exception e){installed=-1;}
-                if(available>installed&&available>0)new AlertDialog.Builder(this).setTitle("TTN AkkuMonitor "+ver).setPositiveButton("Download",(d,w)->{
-                    try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/tag/akku-v"+ver)));}catch(ActivityNotFoundException ignored){}
-                }).setNegativeButton(android.R.string.cancel,null).show();
-                else Toast.makeText(this,available<0?tr("Updateprüfung fehlgeschlagen","Update check failed"):tr("Version ist aktuell","Version is up to date"),Toast.LENGTH_LONG).show();
+            JSONObject found=null;String error="";
+            try{found=publishedVersion();}catch(Exception e){error=e.getMessage()==null?e.getClass().getSimpleName():e.getMessage();}
+            final JSONObject release=found;final String reason=error;
+            runOnUiThread(()->{
+                checking=false;if(isFinishing()||isDestroyed())return;
+                String latest=release==null?"":release.optString("name");
+                boolean newer=release!=null&&release.optInt("code")>BuildConfig.VERSION_CODE;
+                String message=tr("Installiert: ","Installed: ")+BuildConfig.VERSION_NAME;
+                message+=release==null?"\n"+tr("Abruf fehlgeschlagen: ","Check failed: ")+reason:"\n"+tr("Auf GitHub: ","On GitHub: ")+latest;
+                AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(newer?tr("Update verfügbar","Update available"):release==null?tr("Updateprüfung fehlgeschlagen","Update check failed"):tr("Version ist aktuell","Version is up to date")).setMessage(message);
+                if(newer||release==null){
+                    String url=newer?RELEASES+"/download/akku-v"+latest+"/TTN-AkkuMonitor-"+latest+".apk":RELEASES+"?q=akku-v";
+                    dialog.setPositiveButton(newer?"Download":"GitHub",(d,w)->{
+                        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Browser verfügbar","Browser unavailable"),Toast.LENGTH_LONG).show();}
+                    }).setNegativeButton(android.R.string.cancel,null);
+                }else dialog.setPositiveButton(android.R.string.ok,null);
+                dialog.show();
             });
-        }).start();
+        },"release-check").start();
     }
 }
