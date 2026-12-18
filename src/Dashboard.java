@@ -261,12 +261,21 @@ public class Dashboard extends Activity {
                     if(!apk.equals(asset.optString("name"))||!"uploaded".equals(asset.optString("state")))continue;
                     JSONObject v=new JSONObject(fetchUpdateData("https://raw.githubusercontent.com/starbase64/TTN-Stromnetz-DE-Live/"+tag+"/version.json"));
                     if(!name.equals(v.getString("name"))||v.getInt("code")<=0)throw new IOException("Release metadata");
-                    return v;
+                    String download=asset.getString("browser_download_url");
+                    if(!download.equals(RELEASES+"/download/"+tag+"/"+apk))throw new IOException("Unexpected asset URL");
+                    return v.put("download",download);
                 }
             }
             if(releases.length()<30)break;
         }
         throw new IOException("Release missing");
+    }
+    private void openReleaseLink(String url){
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}
+        catch(ActivityNotFoundException e){
+            getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("GitHub",url));
+            Toast.makeText(this,tr("Kein Browser verfügbar. Link kopiert.","No browser available. Link copied."),Toast.LENGTH_LONG).show();
+        }
     }
     void checkUpdate(){
         if(checking)return;checking=true;
@@ -282,12 +291,26 @@ public class Dashboard extends Activity {
                 String message=tr("Installiert: ","Installed: ")+BuildConfig.VERSION_NAME;
                 message+=release==null?"\n"+tr("Abruf fehlgeschlagen: ","Check failed: ")+reason:"\n"+tr("Auf GitHub: ","On GitHub: ")+latest;
                 AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(newer?tr("Update verfügbar","Update available"):release==null?tr("Updateprüfung fehlgeschlagen","Update check failed"):tr("Version ist aktuell","Version is up to date")).setMessage(message);
-                if(newer||release==null){
-                    String url=newer?RELEASES+"/download/akku-v"+latest+"/TTN-AkkuMonitor-"+latest+".apk":RELEASES+"?q=akku-v";
-                    dialog.setPositiveButton(newer?"Download":"GitHub",(d,w)->{
-                        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)));}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Browser verfügbar","Browser unavailable"),Toast.LENGTH_LONG).show();}
-                    }).setNegativeButton(android.R.string.cancel,null);
-                }else dialog.setPositiveButton(android.R.string.ok,null);
+                if(release!=null){
+                    String url=release.optString("download");
+                    android.widget.LinearLayout body=new android.widget.LinearLayout(this);
+                    body.setOrientation(android.widget.LinearLayout.VERTICAL);
+                    int pad=Math.round(20*getResources().getDisplayMetrics().density);
+                    body.setPadding(pad,pad/2,pad,pad/2);
+                    android.widget.Button download=new android.widget.Button(this);
+                    download.setAllCaps(false);
+                    download.setText(tr("APK herunterladen","Download APK")+" · "+latest);
+                    download.setTextColor(0xff08121c);
+                    android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+                    bg.setColor(0xff57e7c7);bg.setCornerRadius(pad*.6f);download.setBackground(bg);
+                    download.setOnClickListener(v->openReleaseLink(url));body.addView(download);
+                    android.widget.TextView link=new android.widget.TextView(this);
+                    link.setText("TTN-AkkuMonitor-"+latest+".apk");link.setTextSize(15);
+                    link.setPaintFlags(link.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+                    link.setTextColor(0xff57e7c7);link.setGravity(android.view.Gravity.CENTER);
+                    link.setPadding(0,pad/2,0,pad/2);link.setOnClickListener(v->openReleaseLink(url));body.addView(link);
+                    dialog.setView(body).setNegativeButton(tr("Schließen","Close"),null);
+                }else dialog.setPositiveButton("GitHub",(d,w)->openReleaseLink(RELEASES+"?q=akku-v")).setNegativeButton(android.R.string.cancel,null);
                 dialog.show();
             });
         },"release-check").start();
