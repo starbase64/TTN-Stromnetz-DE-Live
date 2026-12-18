@@ -67,6 +67,31 @@ public class Dashboard extends Activity {
     public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
     void row(JSONArray list,String label,Object val){list.put(new JSONArray().put(label).put(val==null?"—":val.toString()));}
+    private long nextUsbRead;
+    private JSONArray usbCache;
+    JSONArray usbRows(){
+        long now=SystemClock.elapsedRealtime();
+        if(usbCache!=null&&now<nextUsbRead)return usbCache;
+        nextUsbRead=now+5000;
+        JSONArray list=new JSONArray();
+        android.hardware.usb.UsbManager manager=getSystemService(android.hardware.usb.UsbManager.class);
+        if(manager==null||!getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST)){
+            row(list,"USB-Host",tr("Nicht verfügbar","Unavailable"));
+        }else try{
+            for(android.hardware.usb.UsbDevice d:new TreeMap<>(manager.getDeviceList()).values()){
+                String id=String.format(Locale.ROOT,"%04X:%04X",d.getVendorId(),d.getProductId());
+                String name=d.getProductName();
+                row(list,tr("Gerät","Device"),name==null?id:name+" · "+id);
+                if(d.getConfigurationCount()==0)row(list,tr("Maximalstrom","Maximum current"),"—");
+                for(int n=0;n<d.getConfigurationCount();n++){
+                    android.hardware.usb.UsbConfiguration cfg=d.getConfiguration(n);
+                    row(list,tr("Maximalstrom · Konfig. ","Maximum current · config ")+cfg.getId(),cfg.getMaxPower()+" mA");
+                }
+            }
+            if(list.length()==0)row(list,"USB-Host",tr("Kein Gerät von Android gemeldet","No device reported by Android"));
+        }catch(RuntimeException error){row(list,"USB-Host",tr("Gerätedaten nicht verfügbar","Device details unavailable"));}
+        return usbCache=list;
+    }
     JSONObject hardware(){
         JSONObject o=new JSONObject();JSONArray sys=new JSONArray(),sensors=new JSONArray(),features=new JSONArray(),cams=new JSONArray();
         row(sys,tr("Hersteller","Manufacturer"),Build.MANUFACTURER);row(sys,tr("Modell","Model"),Build.MODEL);row(sys,"Android",Build.VERSION.RELEASE+" · API "+Build.VERSION.SDK_INT);
@@ -108,7 +133,7 @@ public class Dashboard extends Activity {
             StatFs fs=new StatFs(getFilesDir().getPath());JSONArray live=new JSONArray();
             row(live,tr("RAM frei / gesamt","RAM available / total"),gib(mem.availMem)+" / "+gib(mem.totalMem));
             row(live,tr("Speicher frei / gesamt","Storage available / total"),gib(fs.getAvailableBytes())+" / "+gib(fs.getTotalBytes()));
-            o.put("rows",rows).put("live",live);web.evaluateJavascript("update("+o+")",null);
+            o.put("rows",rows).put("live",live).put("usb",usbRows());web.evaluateJavascript("update("+o+")",null);
             if(lastHistory==0||now-lastHistory>=10000){lastHistory=now;history(now);}
         }catch(JSONException ignored){}
         timer.postDelayed(this,2000);
