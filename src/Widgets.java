@@ -77,7 +77,22 @@ public class Widgets extends AppWidgetProvider {
             long till=plug?end:now;
             run=start>0&&till>=start?(partial?"≈ ":"")+duration(till-start):"—";
             long display=till>=start?screen(c,start,till):-1;
-            screen=display<0?"—":(partial?"≈ ":"")+duration(display);
+            // Count only short intervals between real observations; never fill a background gap.
+            long elapsed=SystemClock.elapsedRealtime();
+            long previous=p.getLong("screenTick",-1);
+            boolean same=start>0&&p.getLong("screenCycle",-1)==start;
+            long observed=same?p.getLong("screenObserved",0):0;
+            boolean measured=same&&p.getBoolean("screenMeasured",false);
+            if(!plug&&same&&previous>=0&&elapsed>=previous&&elapsed-previous<=12000){
+                if(p.getBoolean("wasInteractive",false))observed+=elapsed-previous;
+                measured=true;
+            }
+            p.edit().putLong("screenTick",elapsed).putLong("screenCycle",start)
+                .putLong("screenObserved",observed).putBoolean("screenMeasured",measured)
+                .putBoolean("wasInteractive",!plug&&c.getSystemService(PowerManager.class).isInteractive()).apply();
+            screen=display>=0?(partial?"≈ ":"")+duration(display):
+                measured?"≥ "+duration(observed):start==0?(german?"Nach Abziehen":"After unplug"):
+                (german?"Zugriff / Live aktivieren":"Enable access / live");
             etaLabel=plug?(german?"Bis 100 %":"Until full"):(german?"Restlaufzeit":"Time left");
             long ms=-1;
             if(plug&&r.level>=100)ms=0;
@@ -104,10 +119,15 @@ public class Widgets extends AppWidgetProvider {
             String type=p.getSimpleName();
             if(w<=0)w=p==Overview.class?240:type.startsWith("Wide")?120:60;
             if(h<=0)h=p==Overview.class?130:60;
-            RemoteViews v=new RemoteViews(c.getPackageName(),R.layout.widget);
+            RemoteViews v=new RemoteViews(c.getPackageName(),p==Overview.class?R.layout.widget_overview:R.layout.widget);
             Face face=new Face(c,Math.min(w,750),Math.min(h,750),type);
             String description=face.draw(data);v.setImageViewBitmap(R.id.face,face.bitmap);v.setContentDescription(R.id.face,description);
-            v.setOnClickPendingIntent(R.id.face,open(c));m.updateAppWidget(id,v);
+            if(p==Overview.class){
+                v.setOnClickPendingIntent(R.id.app_half,open(c));
+                v.setContentDescription(R.id.app_half,(de(c)?"App öffnen. ":"Open app. ")+description);
+                v.setContentDescription(R.id.torch_half,de(c)?"Taschenlampe umschalten":"Toggle flashlight");
+                v.setOnClickPendingIntent(R.id.torch_half,PendingIntent.getBroadcast(c,62,new Intent(c,Torch.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT));
+            }else v.setOnClickPendingIntent(R.id.face,open(c));m.updateAppWidget(id,v);
         }
     }
     static class Face{
@@ -131,17 +151,19 @@ public class Widgets extends AppWidgetProvider {
         String draw(Data d){
             float pad=Math.min(10,w*.07f),inner=w-2*pad;
             if(kind.equals("Overview")){
-                String[] labels={german?"Akkustrom":"Current",german?"Akkuleistung":"Power",d.etaLabel,german?"Seit Laden":"Since charge",german?"Displayzeit":"Screen time"};
-                String[] values={d.ma,d.watt,d.eta,d.run,d.screen};
-                int cols=w/h>2.65?3:w/h>1.18?2:1,rows=(5+cols-1)/cols;
+                String[] labels={german?"Akkustrom":"Current",german?"Akkuleistung":"Power",d.etaLabel,german?"Seit Laden":"Since charge",german?"Displayzeit":"Screen time",german?"Akkutemperatur":"Battery temp"};
+                String[] values={d.ma,d.watt,d.eta,d.run,d.screen,d.temp};
+                int cols=2,rows=3;
                 float head=Math.min(25,h*.17f),rh=(h-head-4)/rows,cw=inner/cols;
-                line("TTN · "+d.time,pad,head*.52f,inner,Math.min(14,head*.64f),mint,true);
-                for(int i=0;i<5;i++){
-                    float x=pad+(i%cols)*cw,top=head+(i/cols)*rh;
+                paint.setColor(0xff386463);canvas.drawRect(w/2-.65f,4,w/2+.65f,h-4,paint);
+                line("TTN · "+d.time,pad,head*.52f,cw-3,Math.min(14,head*.64f),mint,true);
+                line(german?"Taschenlampe":"Flashlight",w/2+pad,head*.52f,cw-3,Math.min(14,head*.64f),0xffffc068,true);
+                for(int i=0;i<6;i++){
+                    float x=pad+(i%cols)*w/2,top=head+(i/cols)*rh;
                     line(labels[i],x,top+rh*.23f,cw-3,Math.min(19,rh*.32f),muted,false);
                     line(values[i],x,top+rh*.69f,cw-3,Math.min(36,rh*.52f),ink,true);
                 }
-                StringBuilder desc=new StringBuilder();for(int i=0;i<5;i++)desc.append(labels[i]).append(' ').append(values[i]).append(". ");return desc.toString();
+                StringBuilder desc=new StringBuilder();for(int i=0;i<6;i++)desc.append(labels[i]).append(' ').append(values[i]).append(". ");return desc.toString();
             }
             String label=null,value=null;
             switch(kind){case "Level":label=german?"Füllstand":"Level";value=d.level;break;case "Current":label=german?"Strom":"Current";value=d.ma;break;case "Voltage":label=german?"Spannung":"Voltage";value=d.volt;break;case "Temperature":label=german?"Temperatur":"Temperature";value=d.temp;break;}

@@ -55,7 +55,7 @@ public class Dashboard extends Activity {
         super.onNewIntent(intent);setIntent(intent);
         if(ready)web.evaluateJavascript("tab("+intent.getBooleanExtra("history",false)+")",null);
     }
-    public void onResume(){super.onResume();active=true;lastHistory=0;if(ready)tick.run();}
+    public void onResume(){super.onResume();Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
     public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
