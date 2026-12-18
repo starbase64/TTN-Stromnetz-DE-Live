@@ -47,19 +47,33 @@ public class DetailChart extends Activity {
     void pickDate(){LocalDate initial=Instant.ofEpochMilli(right-1).atZone(ZoneId.systemDefault()).toLocalDate();DatePickerDialog picker=new DatePickerDialog(this,(v,y,m,d)->{
         LocalDate date=LocalDate.of(y,m+1,d);ZoneId z=ZoneId.systemDefault();range(date.atStartOfDay(z).toInstant().toEpochMilli(),date.plusDays(1).atStartOfDay(z).toInstant().toEpochMilli());},initial.getYear(),initial.getMonthValue()-1,initial.getDayOfMonth());
         picker.getDatePicker().setMaxDate(System.currentTimeMillis());picker.getDatePicker().setMinDate(System.currentTimeMillis()-366*DAY);picker.show();}
-    void range(long a,long b){low=left=a;high=right=b;selection=-1;load();}
+    void range(long a,long b){graph.points.clear();graph.bounds=false;low=left=a;high=right=b;selection=-1;load();}
     void window(long start,long span){long l=Math.max(low,Math.min(high-span,start));if(l==left&&right==l+span)return;left=l;right=l+span;selection=-1;load();}
     void zoom(double factor,double at){long old=right-left,n=Math.min(high-low,Math.max(MIN,Math.round(old*factor)));window(left+Math.round((old-n)*at),n);}
     void shift(int direction){long span=right-left;window(left+direction*span/2,span);}
     void load(){
         long id=++epoch,a=left,b=right;marker++;if(lookup!=null)lookup.cancel(false);if(pending!=null)pending.cancel(false);
         caption.setText((mode==1?tr("Laden","Charging"):tr("Entladen","Discharging"))+" · "+unit+"     "+stamp(a,false)+" – "+stamp(b,false));
-        reading.setText(tr("Lade Messdaten …","Loading readings …"));graph.points.clear();graph.invalidate();
+        reading.setText(tr("Lade Messdaten …","Loading readings …"));graph.invalidate();
+        final boolean needBounds=!graph.bounds;final long baseLeft=low,baseRight=high;
         pending=worker.schedule(()->{
             ArrayList<double[]> list=new ArrayList<>();long bucket=Math.max(10000,(b-a)/480);
             String sql="SELECT min(t),max(t),min("+field+"),max("+field+"),avg("+field+") FROM samples WHERE t>=? AND t<? AND mode=? AND "+field+" IS NOT NULL GROUP BY t/"+bucket+" ORDER BY min(t)";
             try(Cursor c=log.getReadableDatabase().rawQuery(sql,new String[]{""+a,""+b,""+mode})){while(c.moveToNext())list.add(new double[]{c.getLong(0),c.getLong(1),c.getDouble(2),c.getDouble(3),c.getDouble(4)});}
-            runOnUiThread(()->{if(isDestroyed()||epoch!=id)return;graph.points=list;graph.bucket=bucket;graph.invalidate();reading.setText(list.isEmpty()?tr("Keine Messpunkte im Zeitraum","No readings in this period"):tr("Messlinie durch Antippen und Ziehen bewegen","Tap and drag to move the measurement cursor"));if(selection>=0)select(selection);});
+            double min=Double.POSITIVE_INFINITY,max=Double.NEGATIVE_INFINITY;
+            if(needBounds){
+                if(a==baseLeft&&b==baseRight){for(double[] q:list){min=Math.min(min,q[2]);max=Math.max(max,q[3]);}}
+                else try(Cursor c=log.getReadableDatabase().rawQuery("SELECT min("+field+"),max("+field+") FROM samples WHERE t>=? AND t<? AND mode=?",new String[]{""+baseLeft,""+baseRight,""+mode})){
+                    if(c.moveToFirst()&&!c.isNull(0)){min=c.getDouble(0);max=c.getDouble(1);}
+                }
+            }
+            final double lower=min,upper=max;
+            runOnUiThread(()->{if(isDestroyed()||epoch!=id)return;
+                if(needBounds&&Double.isFinite(lower)&&Double.isFinite(upper)){
+                    double pad=lower==upper?1:(upper-lower)*.04;
+                    graph.yMin=lower-pad;graph.yMax=upper+pad;graph.bounds=true;
+                }
+                graph.points=list;graph.bucket=bucket;graph.invalidate();reading.setText(list.isEmpty()?tr("Keine Messpunkte im Zeitraum","No readings in this period"):tr("Messlinie durch Antippen und Ziehen bewegen","Tap and drag to move the measurement cursor"));if(selection>=0)select(selection);});
         },70,TimeUnit.MILLISECONDS);
     }
     void select(long time){
@@ -81,20 +95,38 @@ public class DetailChart extends Activity {
     protected void onDestroy(){epoch++;marker++;if(pending!=null)pending.cancel(false);if(lookup!=null)lookup.cancel(false);worker.execute(()->log.close());worker.shutdown();super.onDestroy();}
     class Graph extends View{
         ArrayList<double[]> points=new ArrayList<>();long bucket;Paint p=new Paint(1);ScaleGestureDetector scale;boolean pinched;
+        double yMin=0,yMax=1;boolean bounds;
         Graph(Context c){super(c);scale=new ScaleGestureDetector(c,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
             public boolean onScale(ScaleGestureDetector d){zoom(1/d.getScaleFactor(),fraction(d.getFocusX()));return true;}
         });}
         double fraction(float x){return Math.max(0,Math.min(1,(x-dp(56))/Math.max(1f,getWidth()-dp(66))));}
         float x(double t){return dp(56)+(float)((t-left)/(right-left))*(getWidth()-dp(66));}
-        float y(double v,double lo,double hi){return dp(10)+(float)((hi-v)/(hi-lo))*(getHeight()-dp(24));}
+        float y(double v,double lo,double hi){return dp(10)+(float)((hi-v)/(hi-lo))*(getHeight()-dp(38));}
         protected void onDraw(Canvas c){
-            if(points.isEmpty())return;double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
-            for(double[] q:points){lo=Math.min(lo,q[2]);hi=Math.max(hi,q[3]);}
-            if(lo==hi){lo-=1;hi+=1;}p.setTextSize(dp(11));p.setStrokeWidth(dp(1));
-            for(int i=0;i<4;i++){double v=lo+(hi-lo)*i/3;float h=y(v,lo,hi);p.setColor(0xff31495a);c.drawLine(dp(56),h,getWidth()-dp(10),h,p);p.setColor(MUTED);c.drawText(String.format(Locale.getDefault(),"%.1f",v),dp(3),h+dp(4),p);}
+            double lo=yMin,hi=yMax;
+            float x0=dp(56),x1=getWidth()-dp(10),top=dp(10),bottom=getHeight()-dp(28);
+            if(x1<=x0||bottom<=top)return;
+            p.setTextSize(dp(11));p.setStrokeWidth(dp(1));p.setTextAlign(Paint.Align.RIGHT);
+            for(int i=0;i<4;i++){double v=lo+(hi-lo)*i/3;float h=y(v,lo,hi);
+                p.setColor(0xff31495a);c.drawLine(x0,h,x1,h,p);
+                p.setColor(MUTED);c.drawText(bounds?String.format(Locale.getDefault(),"%.1f",v):"—",x0-dp(5),h+dp(3),p);
+            }
+            p.setColor(MUTED);c.drawLine(x0,top,x0,bottom,p);c.drawLine(x0,bottom,x1,bottom,p);
+            long span=right-left;
+            String pattern=span<=10*MIN?"HH:mm:ss":span<=DAY?"HH:mm":span<=3*DAY?"dd.MM HH:mm":"dd.MM.yy";
+            DateTimeFormatter ticks=DateTimeFormatter.ofPattern(pattern).withZone(ZoneId.systemDefault());
+            int divisions=Math.max(1,Math.min(5,(int)((x1-x0)/(p.measureText(ticks.format(Instant.ofEpochMilli(left)))+dp(24)))));
+            for(int i=0;i<=divisions;i++){
+                long t=left+span*i/divisions;float xx=x(t);
+                p.setTextAlign(i==0?Paint.Align.LEFT:i==divisions?Paint.Align.RIGHT:Paint.Align.CENTER);
+                c.drawLine(xx,bottom,xx,bottom+dp(4),p);
+                c.drawText(ticks.format(Instant.ofEpochMilli(t)),xx,bottom+dp(18),p);
+            }
+            c.save();c.clipRect(x0,top,x1,bottom);
             p.setColor(color);float px=0,py=0;double previous=-1;
             for(double[] q:points){float xx=x((q[0]+q[1])/2),yy=y(q[4],lo,hi);c.drawLine(xx,y(q[2],lo,hi),xx,y(q[3],lo,hi),p);c.drawCircle(xx,yy,dp(1),p);if(previous>=0&&q[0]-previous<Math.max(1200000,bucket*2))c.drawLine(px,py,xx,yy,p);px=xx;py=yy;previous=q[1];}
-            if(selection>=0){p.setColor(TEXT);float xx=x(selection);c.drawLine(xx,0,xx,getHeight(),p);}
+            if(selection>=0){p.setColor(TEXT);float xx=x(selection);c.drawLine(xx,top,xx,bottom,p);}
+            c.restore();
         }
         public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN)pinched=false;if(e.getPointerCount()>1)pinched=true;scale.onTouchEvent(e);
             if(!pinched&&(e.getActionMasked()==MotionEvent.ACTION_DOWN||e.getActionMasked()==MotionEvent.ACTION_MOVE||e.getActionMasked()==MotionEvent.ACTION_UP))select(left+Math.round(fraction(e.getX())*(right-left)));return true;}
