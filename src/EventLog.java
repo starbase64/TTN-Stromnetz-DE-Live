@@ -46,6 +46,12 @@ final class EventLog extends SQLiteOpenHelper {
                 .put("temperature_deciC",r.i.hasExtra("temperature")?r.i.getIntExtra("temperature",0):JSONObject.NULL);
             ContentValues v=new ContentValues();v.put("t",now);v.put("kind",action);v.put("signature",sig);v.put("raw",raw.toString());
             db.insertOrThrow("entries",null,v);db.delete("entries","t<?",new String[]{""+(now-366L*86400000)});
+            JSONObject warning=DrainWatch.assess(app,db,now);
+            if(warning!=null){
+                v.put("kind","drain.warning");v.put("raw",warning.toString());db.insertOrThrow("entries",null,v);
+                DrainWatch.prefs(app).edit().putLong("alert",now).putString("lastWarning",warning.toString()).apply();
+                DrainWatch.notify(app,warning);
+            }
         }catch(JSONException e){throw new IllegalStateException(e);}
     }
     JSONObject page(long before,boolean de)throws JSONException{
@@ -55,7 +61,7 @@ final class EventLog extends SQLiteOpenHelper {
         }
         long now=System.currentTimeMillis(),latest=0,previous=0,oldestDrain=0;int lastPlug=-1,edges=0,count=0;
         boolean drain=true;
-        try(Cursor c=db.rawQuery("SELECT t,raw FROM entries WHERE t BETWEEN ? AND ? ORDER BY t DESC,id DESC",new String[]{""+(now-300000),""+now})){
+        try(Cursor c=db.rawQuery("SELECT t,raw FROM entries WHERE kind!='drain.warning' AND t BETWEEN ? AND ? ORDER BY t DESC,id DESC",new String[]{""+(now-300000),""+now})){
             while(c.moveToNext()){
                 long t=c.getLong(0);JSONObject j=new JSONObject(c.getString(1));int plug=j.optInt("plugged",-1);
                 if(count++==0){latest=t;
@@ -79,7 +85,15 @@ final class EventLog extends SQLiteOpenHelper {
             if(edges>=3)notes.put(de?"Die externe Versorgung wechselte in fünf Minuten mindestens dreimal zwischen verbunden und getrennt.":"External power changed between connected and disconnected at least three times in five minutes.");
             if(notes.length()==0)notes.put(de?"Die aktuellen Messungen zeigen keine der überwachten Auffälligkeiten.":"Current readings show none of the monitored conditions.");
         }
-        return new JSONObject().put("lines",lines).put("notes",notes).put("before",more?last:0);
+        String stored=DrainWatch.prefs(app).getString("lastWarning","");
+        String warning="";
+        if(!stored.isEmpty()){
+            JSONObject j=new JSONObject(stored);
+            warning=j.getString("time_utc")+" · "+DrainWatch.description(j,de);
+            JSONArray packages=j.optJSONArray("usage_events");
+            if(packages!=null&&packages.length()>0)warning+=" · "+packages.join(", ").replace("\"","");
+        }
+        return new JSONObject().put("watching",DrainWatch.prefs(app).getBoolean("enabled",true)).put("lastWarning",warning).put("lines",lines).put("notes",notes).put("before",more?last:0);
     }
     long export(Uri target)throws Exception{
         SQLiteDatabase db=getReadableDatabase();long max=android.database.DatabaseUtils.longForQuery(db,"SELECT COALESCE(MAX(id),0) FROM entries",null),id=0,count=0;

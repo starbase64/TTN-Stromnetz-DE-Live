@@ -159,8 +159,27 @@ public class Dashboard extends Activity {
     protected void onSaveInstanceState(Bundle b){
         super.onSaveInstanceState(b);b.putLong("csvStart",csvStart);b.putLong("csvEnd",csvEnd);
     }
+    private JSONArray activityCache;private long activityTime;
     void eventAction(Uri u){
         String action=u.getHost();EventLog events=EventLog.get(this);
+        if("watch".equals(action)){
+            SharedPreferences p=DrainWatch.prefs(this);boolean on=p.getBoolean("enabled",true);
+            new AlertDialog.Builder(this).setTitle(tr("Verbrauchswarnungen","Drain alerts")).setItems(new String[]{
+                on?tr("Warnungen ausschalten","Disable alerts"):tr("Warnungen einschalten","Enable alerts"),
+                tr("Benachrichtigungen erlauben","Allow notifications"),
+                p.getBoolean("apps",false)?tr("App-Aktivität ausschalten","Disable app activity"):tr("App-Aktivität einbeziehen","Include app activity")
+            },(d,i)->{
+                if(i==0)p.edit().putBoolean("enabled",!on).apply();
+                if(i==1){
+                    if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},172);
+                    else startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));
+                }
+                if(i==2){boolean track=!p.getBoolean("apps",false);p.edit().putBoolean("apps",track).apply();activityCache=null;
+                    if(track&&!DrainWatch.access(this))try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}catch(ActivityNotFoundException ignored){}
+                }
+                web.evaluateJavascript("refreshEvents()",null);
+            }).show();return;
+        }
         if("export".equals(action)){
             Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv").putExtra(Intent.EXTRA_TITLE,"TTN-Ereignislog-"+java.time.LocalDate.now()+".csv");
             try{startActivityForResult(save,94);}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Dateidialog verfügbar","File picker unavailable"),Toast.LENGTH_SHORT).show();}return;
@@ -171,7 +190,12 @@ public class Dashboard extends Activity {
         }
         if("mark".equals(action))events.record(Sampler.read(this),"user.external_power_connected");
         long before=0;try{before=Long.parseLong(u.getQueryParameter("before"));}catch(NumberFormatException ignored){}
-        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);web.evaluateJavascript("showEvents("+page+")",null);}
+        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);
+            boolean tracking=DrainWatch.prefs(this).getBoolean("apps",false);
+            boolean allowed=tracking&&DrainWatch.access(this);
+            long now=System.currentTimeMillis();
+            if(allowed&&(activityCache==null||now-activityTime>=60000)){activityCache=DrainWatch.apps(this,now-30*60000L,now);activityTime=now;}
+            page.put("tracking",tracking).put("usageAllowed",allowed).put("apps",allowed?activityCache:new JSONArray());web.evaluateJavascript("showEvents("+page+")",null);}
         catch(JSONException e){Toast.makeText(this,tr("Log nicht lesbar","Could not read log"),Toast.LENGTH_SHORT).show();}
     }
     void chooseCsv(){
