@@ -1,0 +1,102 @@
+package de.ttn.akkumonitor;
+
+import android.app.*;
+import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.graphics.*;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+
+/** A bounded overview query per viewport; cursor readouts always use original samples. */
+public class DetailChart extends Activity {
+    static final long DAY=86400000L, MIN=60000L;
+    static final int TEXT=0xfff1f7fc,MUTED=0xffa7becf,BG=0xff08121c;
+    final ScheduledThreadPoolExecutor worker=new ScheduledThreadPoolExecutor(1);
+    ScheduledFuture<?> pending,lookup;
+    long low,high,left,right,selection=-1,epoch,marker;
+    int mode,color;String field,unit;boolean de;
+    Graph graph;TextView caption,reading;Sampler.Log log;
+    String tr(String d,String e){return de?d:e;}
+    int dp(int v){return Math.round(getResources().getDisplayMetrics().density*v);}
+    String stamp(long time,boolean seconds){
+        return Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern(de?(seconds?"dd.MM.yyyy HH:mm:ss":"dd.MM.yy HH:mm"):(seconds?"yyyy-MM-dd HH:mm:ss":"yy-MM-dd HH:mm")));
+    }
+    protected void onCreate(Bundle b){
+        super.onCreate(b);de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
+        mode=getIntent().getBooleanExtra("charge",false)?1:-1;color=mode==1?0xff57e7c7:0xffffc068;
+        String m=getIntent().getStringExtra("metric");field="1".equals(m)?"level":"3".equals(m)?"temp":"ma";unit=field.equals("level")?"%":field.equals("temp")?"°C":"mA";
+        worker.setRemoveOnCancelPolicy(true);log=new Sampler.Log(this);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);
+        if(Build.VERSION.SDK_INT>=35){getWindow().setDecorFitsSystemWindows(false);root.setOnApplyWindowInsetsListener((v,i)->{Insets s=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());v.setPadding(s.left,s.top,s.right,s.bottom);return i;});}
+        setContentView(root);HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout controls=new LinearLayout(this);scroll.addView(controls);root.addView(scroll);
+        button(controls,"‹ "+tr("Zurück","Back"),()->finish());button(controls,"24 h",()->preset(0));button(controls,tr("Monat","Month"),()->preset(1));button(controls,tr("3 Monate","3 months"),()->preset(3));button(controls,tr("Jahr","Year"),()->preset(12));button(controls,tr("Datum","Date"),this::pickDate);
+        button(controls,"−",()->zoom(2,.5));button(controls,"+",()->zoom(.5,.5));button(controls,"◀",()->shift(-1));button(controls,"▶",()->shift(1));
+        caption=label(root);graph=new Graph(this);root.addView(graph,new LinearLayout.LayoutParams(-1,0,1));reading=label(root);
+        if(b==null)preset(0);else{low=b.getLong("lo");high=b.getLong("hi");left=b.getLong("l");right=b.getLong("r");selection=b.getLong("s",-1);load();}
+    }
+    void button(LinearLayout row,String name,Runnable action){Button b=new Button(this);b.setAllCaps(false);b.setTextSize(13);b.setTextColor(TEXT);b.setMinWidth(0);b.setMinimumWidth(0);b.setPadding(dp(9),0,dp(9),0);b.setText(name);b.setBackgroundColor(0xff19423f);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,dp(40));lp.rightMargin=dp(3);row.addView(b,lp);b.setOnClickListener(v->action.run());}
+    TextView label(LinearLayout r){TextView v=new TextView(this);v.setTextColor(TEXT);v.setTextSize(13);v.setPadding(dp(10),dp(3),dp(6),dp(3));r.addView(v);return v;}
+    void preset(int months){ZonedDateTime now=ZonedDateTime.now();long end=now.toInstant().toEpochMilli();range(months==0?end-DAY:now.minusMonths(months).toInstant().toEpochMilli(),end);}
+    void pickDate(){LocalDate initial=Instant.ofEpochMilli(right-1).atZone(ZoneId.systemDefault()).toLocalDate();DatePickerDialog picker=new DatePickerDialog(this,(v,y,m,d)->{
+        LocalDate date=LocalDate.of(y,m+1,d);ZoneId z=ZoneId.systemDefault();range(date.atStartOfDay(z).toInstant().toEpochMilli(),date.plusDays(1).atStartOfDay(z).toInstant().toEpochMilli());},initial.getYear(),initial.getMonthValue()-1,initial.getDayOfMonth());
+        picker.getDatePicker().setMaxDate(System.currentTimeMillis());picker.getDatePicker().setMinDate(System.currentTimeMillis()-366*DAY);picker.show();}
+    void range(long a,long b){low=left=a;high=right=b;selection=-1;load();}
+    void window(long start,long span){long l=Math.max(low,Math.min(high-span,start));if(l==left&&right==l+span)return;left=l;right=l+span;selection=-1;load();}
+    void zoom(double factor,double at){long old=right-left,n=Math.min(high-low,Math.max(MIN,Math.round(old*factor)));window(left+Math.round((old-n)*at),n);}
+    void shift(int direction){long span=right-left;window(left+direction*span/2,span);}
+    void load(){
+        long id=++epoch,a=left,b=right;marker++;if(lookup!=null)lookup.cancel(false);if(pending!=null)pending.cancel(false);
+        caption.setText((mode==1?tr("Laden","Charging"):tr("Entladen","Discharging"))+" · "+unit+"     "+stamp(a,false)+" – "+stamp(b,false));
+        reading.setText(tr("Lade Messdaten …","Loading readings …"));graph.points.clear();graph.invalidate();
+        pending=worker.schedule(()->{
+            ArrayList<double[]> list=new ArrayList<>();long bucket=Math.max(10000,(b-a)/480);
+            String sql="SELECT min(t),max(t),min("+field+"),max("+field+"),avg("+field+") FROM samples WHERE t>=? AND t<? AND mode=? AND "+field+" IS NOT NULL GROUP BY t/"+bucket+" ORDER BY min(t)";
+            try(Cursor c=log.getReadableDatabase().rawQuery(sql,new String[]{""+a,""+b,""+mode})){while(c.moveToNext())list.add(new double[]{c.getLong(0),c.getLong(1),c.getDouble(2),c.getDouble(3),c.getDouble(4)});}
+            runOnUiThread(()->{if(isDestroyed()||epoch!=id)return;graph.points=list;graph.bucket=bucket;graph.invalidate();reading.setText(list.isEmpty()?tr("Keine Messpunkte im Zeitraum","No readings in this period"):tr("Messlinie durch Antippen und Ziehen bewegen","Tap and drag to move the measurement cursor"));if(selection>=0)select(selection);});
+        },70,TimeUnit.MILLISECONDS);
+    }
+    void select(long time){
+        long seq=++marker,id=epoch,a=left,b=right;if(lookup!=null)lookup.cancel(false);
+        if(graph.points.isEmpty())return;
+        lookup=worker.schedule(()->{
+            long nearest=-1;double value=0;SQLiteDatabase db=log.getReadableDatabase();
+            for(boolean before:new boolean[]{true,false}){
+                String cond=before?"t<=? ORDER BY t DESC":"t>=? ORDER BY t ASC";
+                try(Cursor c=db.rawQuery("SELECT t,"+field+" FROM samples WHERE mode=? AND "+field+" IS NOT NULL AND t>=? AND t<? AND "+cond+" LIMIT 1",new String[]{""+mode,""+a,""+b,""+time})){
+                    if(c.moveToFirst()&&(nearest<0||Math.abs(c.getLong(0)-time)<Math.abs(nearest-time))){nearest=c.getLong(0);value=c.getDouble(1);}
+                }
+            }
+            final long t=nearest;final double val=value;
+            runOnUiThread(()->{if(isDestroyed()||id!=epoch||seq!=marker||t<0)return;selection=t;reading.setText(stamp(t,true)+"    "+String.format(de?Locale.GERMANY:Locale.US,"%.2f %s",val,unit));graph.invalidate();});
+        },12,TimeUnit.MILLISECONDS);
+    }
+    protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putLong("lo",low);b.putLong("hi",high);b.putLong("l",left);b.putLong("r",right);b.putLong("s",selection);}
+    protected void onDestroy(){epoch++;marker++;if(pending!=null)pending.cancel(false);if(lookup!=null)lookup.cancel(false);worker.execute(()->log.close());worker.shutdown();super.onDestroy();}
+    class Graph extends View{
+        ArrayList<double[]> points=new ArrayList<>();long bucket;Paint p=new Paint(1);ScaleGestureDetector scale;boolean pinched;
+        Graph(Context c){super(c);scale=new ScaleGestureDetector(c,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+            public boolean onScale(ScaleGestureDetector d){zoom(1/d.getScaleFactor(),fraction(d.getFocusX()));return true;}
+        });}
+        double fraction(float x){return Math.max(0,Math.min(1,(x-dp(56))/Math.max(1f,getWidth()-dp(66))));}
+        float x(double t){return dp(56)+(float)((t-left)/(right-left))*(getWidth()-dp(66));}
+        float y(double v,double lo,double hi){return dp(10)+(float)((hi-v)/(hi-lo))*(getHeight()-dp(24));}
+        protected void onDraw(Canvas c){
+            if(points.isEmpty())return;double lo=Double.POSITIVE_INFINITY,hi=Double.NEGATIVE_INFINITY;
+            for(double[] q:points){lo=Math.min(lo,q[2]);hi=Math.max(hi,q[3]);}
+            if(lo==hi){lo-=1;hi+=1;}p.setTextSize(dp(11));p.setStrokeWidth(dp(1));
+            for(int i=0;i<4;i++){double v=lo+(hi-lo)*i/3;float h=y(v,lo,hi);p.setColor(0xff31495a);c.drawLine(dp(56),h,getWidth()-dp(10),h,p);p.setColor(MUTED);c.drawText(String.format(Locale.getDefault(),"%.1f",v),dp(3),h+dp(4),p);}
+            p.setColor(color);float px=0,py=0;double previous=-1;
+            for(double[] q:points){float xx=x((q[0]+q[1])/2),yy=y(q[4],lo,hi);c.drawLine(xx,y(q[2],lo,hi),xx,y(q[3],lo,hi),p);c.drawCircle(xx,yy,dp(1),p);if(previous>=0&&q[0]-previous<Math.max(1200000,bucket*2))c.drawLine(px,py,xx,yy,p);px=xx;py=yy;previous=q[1];}
+            if(selection>=0){p.setColor(TEXT);float xx=x(selection);c.drawLine(xx,0,xx,getHeight(),p);}
+        }
+        public boolean onTouchEvent(MotionEvent e){if(e.getActionMasked()==MotionEvent.ACTION_DOWN)pinched=false;if(e.getPointerCount()>1)pinched=true;scale.onTouchEvent(e);
+            if(!pinched&&(e.getActionMasked()==MotionEvent.ACTION_DOWN||e.getActionMasked()==MotionEvent.ACTION_MOVE||e.getActionMasked()==MotionEvent.ACTION_UP))select(left+Math.round(fraction(e.getX())*(right-left)));return true;}
+    }
+}

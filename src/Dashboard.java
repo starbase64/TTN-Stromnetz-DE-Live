@@ -36,11 +36,15 @@ public class Dashboard extends Activity {
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;
         });
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setSupportZoom(false);web.getSettings().setBuiltInZoomControls(false);web.getSettings().setDisplayZoomControls(false);
         web.setWebViewClient(new WebViewClient(){
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
                 if("reports".equals(req.getUrl().getScheme()))startActivity(new Intent(Dashboard.this,de.ttn.akku.Main.class));
                 else if("widgetsettings".equals(req.getUrl().getScheme()))widgetSettings();
-                else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
+                else if("chart".equals(req.getUrl().getScheme())){
+                    Uri u=req.getUrl();getIntent().putExtra("history",true);
+                    startActivity(new Intent(Dashboard.this,DetailChart.class).putExtra("charge","charge".equals(u.getHost())).putExtra("metric",u.getQueryParameter("metric")));
+                }else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
                 else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
             }
             public void onPageFinished(WebView w,String url){
