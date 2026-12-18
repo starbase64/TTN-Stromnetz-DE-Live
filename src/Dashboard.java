@@ -104,7 +104,7 @@ public class Dashboard extends Activity {
         JSONArray points=new JSONArray();
         try(Cursor c=log.getReadableDatabase().rawQuery("SELECT (t/60000)*60000,avg(level),avg(ma),avg(temp),mode FROM samples WHERE t>=? GROUP BY t/60000,mode ORDER BY min(t)",new String[]{Long.toString(now-7L*86400000)})){
             while(c.moveToNext()){JSONArray p=new JSONArray();for(int i=0;i<5;i++)p.put(c.isNull(i)?JSONObject.NULL:c.getDouble(i));points.put(p);}
-        }catch(JSONException ignored){}
+        }
         web.evaluateJavascript("historyData("+points+")",null);
     }
     void checkUpdate(){
