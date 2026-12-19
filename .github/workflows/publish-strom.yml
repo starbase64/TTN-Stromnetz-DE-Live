@@ -1,0 +1,23 @@
+name: Publish verified Android APK
+on:
+  push:
+    branches: [publish-strom-v1-8]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50467678832 -n stromnetz-push-test -D "$RUNNER_TEMP/input"
+          cp "$RUNNER_TEMP/input/TTN-Stromnetz-DE-Live-1.8.apk" "$RUNNER_TEMP/base.apk"
+          cp "$RUNNER_TEMP/base.apk" "TTN-Stromnetz-DE-Live-1.8.apk"
+          echo 'f3764a26ef095a2797b3e27465c01691b3ed72ceba205fbb9f53b2329d7a434f  TTN-Stromnetz-DE-Live-1.8.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "TTN-Stromnetz-DE-Live-1.8.apk"
+          gh release create "v1.8" "TTN-Stromnetz-DE-Live-1.8.apk" --target ff48b21bb5355bf83809254d9fe27c1859147a1f --title "TTN-Stromnetz-DE-Live-1.8" --notes "Signiertes Android-Update mit App-Info und Firebase-Updatehinweisen." --latest=true
