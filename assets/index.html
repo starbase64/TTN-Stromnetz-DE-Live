@@ -58,7 +58,9 @@ function showEvents(p){
    [tr('Direkte Lesefreigabe','Direct read permission'),x.pairing?tr('Kopplung läuft …','Pairing …'):x.dump?tr('Erteilt','Granted'):tr('Fehlt','Missing')],
    [tr('Nutzungszugriff','Usage access'),x.usage?tr('Erlaubt','Allowed'):tr('Aus','Off')],
    ['Shizuku ('+tr('optional','optional')+')',[tr('Nicht verbunden','Disconnected'),tr('Freigabe fehlt','Permission missing'),tr('Verbunden und freigegeben','Connected and authorized')][x.shizuku]],
-   [tr('Letzter Lesetest','Last read test'),last]]);
+   [tr('Letzter Lesetest','Last read test'),last+(!x.testOk&&x.detail?' · '+({
+    empty:tr('Android hat keinen Bericht geliefert','Android returned no report'),denied:tr('Android meldet eine fehlende Berechtigung','Android reported a permission error'),service:tr('Systemdienst nicht erreichbar','System service unavailable'),format:tr('Erforderliche Zähler im Bericht fehlen','Expected counters missing from report'),io:tr('Bericht konnte nicht gelesen werden','Report could not be read')
+   }[x.detail]||''):'')]]);
  el('accessWireless').hidden=!x.supported;el('accessSetup').disabled=x.pairing;el('accessTest').disabled=x.testing||x.pairing;
  el('standby').textContent=p.standby?tr('Standby-Diagnose beenden','Stop standby diagnostics'):tr('Standby-Diagnose starten','Start standby diagnostics');
  el('standbyState').textContent=(p.standby?'':tr('Aufzeichnung aus. ','Recording off. ')) + (p.standbyStatus||'');

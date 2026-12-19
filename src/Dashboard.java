@@ -179,6 +179,13 @@ public class Dashboard extends Activity {
         if(result==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));
         else Toast.makeText(this,tr("Freigabe für die Standby-Diagnose fehlt.","Standby diagnostics permission denied."),Toast.LENGTH_LONG).show();
     };
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(code,permissions,grants);
+        if(code==227 && grants.length>0){
+            if(grants[0]==PackageManager.PERMISSION_GRANTED)accessSetup.noticeSetup();
+            else accessSetup.form(false);
+        }
+    }
     void toggleStandby(){
         if(Standby.running){stopService(new Intent(this,Standby.class));return;}
         new AlertDialog.Builder(this).setTitle(tr("Standby-Diagnose","Standby diagnostics"))

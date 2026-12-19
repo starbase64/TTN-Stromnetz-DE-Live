@@ -45,28 +45,22 @@ final class AccessSetup {
         android.content.SharedPreferences prefs=Standby.prefs(app);
         return new JSONObject().put("dev",dev).put("wifi",wifi).put("supported",Build.VERSION.SDK_INT>=30)
             .put("dump",Standby.hasDump(app)).put("usage",DrainWatch.access(app)).put("shizuku",shizuku)
-            .put("testAt",prefs.getLong("readAt",0)).put("testOk",prefs.getBoolean("readOk",false))
+            .put("detail",prefs.getString("readDetail","")).put("testAt",prefs.getLong("readAt",0)).put("testOk",prefs.getBoolean("readOk",false))
             .put("testDirect",prefs.getBoolean("readDirect",true)).put("testing",testing.get()).put("pairing",pairing.get());
     }
     int setting(String key){
         try{return Settings.Global.getInt(app.getContentResolver(),key,-1);}catch(SecurityException e){return -1;}
     }
     static void result(Context c,boolean success,boolean direct){
-        Standby.prefs(c).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success).putBoolean("readDirect",direct).apply();
+        Standby.prefs(c).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success).putBoolean("readDirect",direct).remove("readDetail").apply();
     }
     void test(){
         if(!Standby.hasDump(app)){setup();return;}
         if(!testing.compareAndSet(false,true))return;
         refresh();
         new Thread(()->{
-            File file=null;boolean success=false;
-            try{
-                file=File.createTempFile("access-test-", ".txt",app.getCacheDir());
-                try(FileOutputStream out=new FileOutputStream(file)){if(!StatsReader.writeSnapshot(out))throw new IOException();}
-                StandbyStats.read(file);success=true;
-            }catch(Exception ignored){}finally{if(file!=null)file.delete();}
-            result(app,success,true);testing.set(false);
-            boolean ok=success;
+            boolean ok=probe(app);
+            testing.set(false);
             ui.runOnUiThread(()->{
                 refresh();if(!alive()||ok)return;
                 new AlertDialog.Builder(ui).setTitle(tr("Probemessung fehlgeschlagen","Test reading failed"))
@@ -75,17 +69,56 @@ final class AccessSetup {
             });
         },"standby-access-test").start();
     }
+    static boolean probe(Context app){
+        File file=null;boolean success=false;String detail="";
+        try{
+            file=File.createTempFile("access-test-", ".txt",app.getCacheDir());
+            boolean finished;
+            try(FileOutputStream out=new FileOutputStream(file)){finished=StatsReader.writeSnapshot(out); }
+            try{StandbyStats.read(file);success=finished;if(!finished)detail="io";}
+            catch(IOException e){
+                try(BufferedReader r=new BufferedReader(new FileReader(file))){
+                    String line=r.readLine();
+                    if(line==null)detail="empty";
+                    else if(line.toLowerCase(java.util.Locale.ROOT).contains("permission"))detail="denied";
+                    else if(line.contains("service") && line.contains("find"))detail="service";
+                    else detail="format";
+                }
+            }
+        }catch(Exception e){detail="io";}
+        finally{if(file!=null)file.delete();}
+        result(app,success,true);
+        Standby.prefs(app).edit().putString("readDetail",detail).apply();
+        return success;
+    }
+    void noticeSetup(){
+        if(Build.VERSION.SDK_INT>=33 && app.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            ui.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},227);
+            return;
+        }
+        PairingNotice.channels(app);
+        NotificationManager n=app.getSystemService(NotificationManager.class);
+        if(!n.areNotificationsEnabled()||n.getNotificationChannel(PairingNotice.CHANNEL).getImportance()==NotificationManager.IMPORTANCE_NONE){
+            new AlertDialog.Builder(ui).setMessage(tr("Erlaube Benachrichtigungen für die Code-Eingabe oder nutze den geteilten Bildschirm.","Allow notifications to enter the code, or use split screen."))
+                .setPositiveButton(tr("Einstellungen","Settings"),(d,w)->open(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,app.getPackageName()),null))
+                .setNeutralButton(tr("Geteilter Bildschirm","Split screen"),(d,w)->form(false)).show();return;
+        }
+        new AlertDialog.Builder(ui).setTitle(tr("Code per Benachrichtigung","Enter code from notification"))
+            .setMessage(tr("Aktiviere WLAN-Debugging und öffne „Gerät über einen Kopplungscode koppeln“. Lass das Fenster offen. Ziehe die Benachrichtigungen herunter und tippe bei TTN AkkuMonitor auf „Code eingeben“.","Enable Wireless debugging and tap Pair device with pairing code. Leave that dialog open. Pull down notifications and tap Enter code on TTN AkkuMonitor."))
+            .setPositiveButton(tr("WLAN-Debugging öffnen","Open wireless debugging"),(d,w)->{
+                ui.startForegroundService(new Intent(ui,PairingNotice.class).setAction("begin"));wireless();
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
     void setup(){
         if(Build.VERSION.SDK_INT<30){ui.directSetup();return;}
         if(pairing.get())return;
-        String[] items={tr("1 · Geräteinformationen öffnen","1 · Open device information"),tr("2 · WLAN-Debugging öffnen","2 · Open wireless debugging"),
-            tr("3 · Kopplungscode eingeben","3 · Enter pairing code"),tr("Alternativ: Freigabe am Computer","Alternative: grant using a computer")};
+        String[] items={tr("1 · Geräteinformationen öffnen","1 · Open device information"),tr("2 · Code per Benachrichtigung eingeben","2 · Enter code from notification"),
+            tr("Alternativ: geteilter Bildschirm","Alternative: split screen"),tr("Alternativ: Freigabe am Computer","Alternative: grant using a computer")};
         new AlertDialog.Builder(ui).setTitle(tr("Einrichtung auf diesem Handy","Set up on this phone"))
             .setItems(items,(d,i)->{
                 if(i==0)new AlertDialog.Builder(ui).setMessage(tr("Tippe unter Geräteinformationen (bei Samsung unter Softwareinformationen) siebenmal auf Buildnummer. Bestätige die Geräte-PIN, falls Android fragt. Kehre anschließend hierher zurück.","In device information (Software information on Samsung), tap Build number seven times. Confirm your device PIN if prompted, then return here."))
                     .setPositiveButton(tr("Geräteinformationen","Device information"),(a,b)->device()).setNegativeButton(android.R.string.cancel,null).show();
-                if(i==1)new AlertDialog.Builder(ui).setMessage(tr("Verbinde dich mit WLAN. Aktiviere in den Entwickleroptionen „Debugging über WLAN“. Öffne die Detailseite und tippe auf „Gerät über einen Kopplungscode koppeln“. Öffne AkkuMonitor und die Einstellungen im geteilten Bildschirm, damit der Kopplungscode sichtbar bleibt.","Connect to Wi-Fi. Enable Wireless debugging in Developer options. Open its detail page and tap Pair device with pairing code. Open the monitor and Settings in split screen so the pairing code stays visible."))
-                    .setPositiveButton(tr("Einstellungen öffnen","Open settings"),(a,b)->wireless()).setNegativeButton(android.R.string.cancel,null).show();
+                if(i==1)noticeSetup();
                 if(i==2)form(false);
                 if(i==3)ui.directSetup();
             }).setNegativeButton(android.R.string.cancel,null).show();
