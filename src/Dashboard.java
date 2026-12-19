@@ -51,7 +51,7 @@ public class Dashboard extends Activity {
                     startActivity(new Intent(Dashboard.this,DetailChart.class).putExtra("charge","charge".equals(u.getHost())).putExtra("metric",u.getQueryParameter("metric")));
                 }else if("eventlog".equals(req.getUrl().getScheme()))eventAction(req.getUrl());
                 else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
-                else if("appinfo".equals(req.getUrl().getScheme()))de.ttn.ui.AppInfo.show(Dashboard.this,"https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-standby-diagnose",Dashboard.this::checkUpdate);return true;
+                else if("appinfo".equals(req.getUrl().getScheme()))AppInfo.show(Dashboard.this,"https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-standby-diagnose",Dashboard.this::checkUpdate);return true;
             }
             public void onPageFinished(WebView w,String url){
                 ready=true;web.evaluateJavascript("init("+de+","+hardware()+","+JSONObject.quote(BuildConfig.VERSION_NAME)+");tab("+getIntent().getBooleanExtra("history",false)+");"+(getIntent().getBooleanExtra("events",false)?"openEvents()":""),null);
