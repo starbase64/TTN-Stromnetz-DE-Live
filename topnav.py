@@ -31,5 +31,5 @@ def build_topnav(assets):
             ident = ' id="weatherButton"' if index == n == 3 else ''
             buttons.append('<button'+ident+state+'>'+label+'</button>')
         header_html = '<div id="ttn-top"><header class="ttn-brand">'+brand+'<div class="ttn-tools">'+controls+'</div></header><div id="ttn-sections" role="navigation">' + ''.join(buttons) + '</div></div>'
-        page = page.replace('@@HEADER@@', header_html).replace('</style>', '</style><link rel="stylesheet" href="topnav.css">', 1)
+        page = page.replace('@@HEADER@@', header_html).replace('</style>', (assets / 'topnav.css').read_text() + '</style>', 1)
         path.write_text(page)
