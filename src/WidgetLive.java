@@ -20,6 +20,7 @@ public class WidgetLive extends Service {
         }
     }};
     final BroadcastReceiver changes=new BroadcastReceiver(){public void onReceive(Context c,Intent i){
+        if(Intent.ACTION_BATTERY_CHANGED.equals(i.getAction())){BatteryRing.refreshIfChanged(c,i);return;}
         if(Intent.ACTION_POWER_DISCONNECTED.equals(i.getAction()))Widgets.unplugged(c);
         timer.removeCallbacks(tick);Widgets.refresh(c);if(getSystemService(PowerManager.class).isInteractive())timer.postDelayed(tick,5000);
     }};
@@ -27,7 +28,7 @@ public class WidgetLive extends Service {
         nm.createNotificationChannel(new NotificationChannel("widgets","TTN Widgets",NotificationManager.IMPORTANCE_LOW));
         startForeground(61,new Notification.Builder(this,"widgets").setSmallIcon(R.drawable.logo).setContentTitle("TTN AkkuMonitor").setContentText(Widgets.de(this)?"Widget-Livewerte aktiv":"Live widget readings active").setOngoing(true).setContentIntent(Widgets.open(this)).build());
         IntentFilter filter=new IntentFilter(Intent.ACTION_SCREEN_ON);filter.addAction(Intent.ACTION_SCREEN_OFF);filter.addAction(Intent.ACTION_POWER_CONNECTED);filter.addAction(Intent.ACTION_POWER_DISCONNECTED);
-        registerReceiver(changes,filter);timer.post(tick);
+        filter.addAction(Intent.ACTION_BATTERY_CHANGED);registerReceiver(changes,filter);timer.post(tick);
     }
     public int onStartCommand(Intent i,int flags,int id){return START_STICKY;}
     public void onDestroy(){timer.removeCallbacks(tick);unregisterReceiver(changes);super.onDestroy();}
