@@ -1,0 +1,39 @@
+name: Bottom navigation Stromnetz-DE-Live 1.9
+on:
+  push:
+    branches: [stromnetz-push-test]
+    paths: ['.github/workflows/nav-strom-1.9.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.8 -p TTN-Stromnetz-DE-Live-1.8.apk -O previous.apk
+          echo 'f3764a26ef095a2797b3e27465c01691b3ed72ceba205fbb9f53b2329d7a434f  previous.apk' | sha256sum -c
+          python3 nav-design/strom.py
+          npm install --prefix "$RUNNER_TEMP/navtest" playwright@1.58.2 --no-save
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node nav-design/test.cjs
+      - env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out TTN-Stromnetz-DE-Live-1.9.apk aligned.apk
+          for apk in previous.apk TTN-Stromnetz-DE-Live-1.9.apk; do "$bt/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' > "$apk.cert"; done
+          cmp previous.apk.cert TTN-Stromnetz-DE-Live-1.9.apk.cert
+          gh release create v1.9 TTN-Stromnetz-DE-Live-1.9.apk --target "$GITHUB_SHA" --latest=true --title 'TTN Stromnetz-DE-Live 1.9' --notes 'Reiter am unteren Rand mit richtungsabhängiger Sichtbarkeit beim Scrollen.'
+          gh release download v1.9 -p TTN-Stromnetz-DE-Live-1.9.apk -O download.apk
+          cmp download.apk TTN-Stromnetz-DE-Live-1.9.apk
