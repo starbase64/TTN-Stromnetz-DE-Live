@@ -1,0 +1,23 @@
+name: Publish verified Android APK
+on:
+  push:
+    branches: [publish-akku-akku-v1-31]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish signed release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 50467326178 -n firebase-update -D "$RUNNER_TEMP/input"
+          cp "$RUNNER_TEMP/input/unsigned.apk" "$RUNNER_TEMP/base.apk"
+          cp "$RUNNER_TEMP/base.apk" "TTN-AkkuMonitor-1.31.apk"
+          echo 'f0b356d5243dbfe7ca68b2e5af15eb2b8ab3eaad65f10cdf20487eea68348e39  TTN-AkkuMonitor-1.31.apk' | sha256sum -c -
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "TTN-AkkuMonitor-1.31.apk"
+          gh release create "akku-v1.31" "TTN-AkkuMonitor-1.31.apk" --target b13e29111099e94b39692d5b026ca31b0ab125fc --title "TTN-AkkuMonitor-1.31" --notes "Signiertes Android-Update mit App-Info und Firebase-Updatehinweisen." --latest=false
