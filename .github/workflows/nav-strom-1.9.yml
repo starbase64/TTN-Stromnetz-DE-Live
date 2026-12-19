@@ -2,7 +2,7 @@ name: Bottom navigation Stromnetz-DE-Live 1.9
 on:
   push:
     branches: [stromnetz-push-test]
-    paths: ['.github/workflows/nav-strom-1.9.yml']
+    paths: ['nav-design/strom.py', '.github/workflows/nav-strom-1.9.yml']
 permissions:
   contents: write
 jobs:
