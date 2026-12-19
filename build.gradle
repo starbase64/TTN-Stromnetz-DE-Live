@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' version '8.7.3' }
 def appVersion = new groovy.json.JsonSlurper().parse(file('version.json'))
 android {
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; aidl true }
     namespace 'de.ttn.akkumonitor'
     compileSdk 35
     defaultConfig {
@@ -18,3 +18,16 @@ android {
         res.srcDirs = ['res']
     }
 }
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
+
+dependencies {
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    implementation 'com.github.MuntashirAkon:sun-security-android:1.1'
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
+}
+
+dependencies { implementation platform('com.google.firebase:firebase-bom:33.7.0'); implementation 'com.google.firebase:firebase-messaging' }
