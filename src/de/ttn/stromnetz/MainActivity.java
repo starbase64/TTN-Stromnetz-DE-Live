@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
             case "trade": return ec+"cbet"+range;
             case "fr": return ec+"frequency?start="+(now-1800)+"&end="+now;
             case "wd": return "https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json";
+            case "gasStorage": return "https://starbase64.github.io/TTN-Stromnetz-Live-HA/daten.json";
             case "extra": return "https://stromnetz-live.de/api/live";
             default: throw new IOException();
         }
