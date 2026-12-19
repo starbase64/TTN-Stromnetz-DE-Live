@@ -1,0 +1,39 @@
+name: Pull to refresh Stromnetz-DE-Live 1.10
+on:
+  push:
+    branches: [stromnetz-push-test]
+    paths: ['strom-pull/patch.py', '.github/workflows/nav-strom-1.10.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.9 -p TTN-Stromnetz-DE-Live-1.9.apk -O previous.apk
+          echo '939db1c8b6f758ae404805765571e1ecdd761a820597a35594976b3978b59ca8  previous.apk' | sha256sum -c
+          python3 strom-pull/patch.py
+          npm install --prefix "$RUNNER_TEMP/navtest" playwright@1.58.2 --no-save
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node strom-pull/test.cjs
+      - env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out TTN-Stromnetz-DE-Live-1.10.apk aligned.apk
+          for apk in previous.apk TTN-Stromnetz-DE-Live-1.10.apk; do "$bt/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' > "$apk.cert"; done
+          cmp previous.apk.cert TTN-Stromnetz-DE-Live-1.10.apk.cert
+          gh release create v1.10 TTN-Stromnetz-DE-Live-1.10.apk --target "$GITHUB_SHA" --latest=true --title 'TTN Stromnetz-DE-Live 1.10' --notes 'Zum Aktualisieren am Seitenanfang nach unten ziehen.'
+          gh release download v1.10 -p TTN-Stromnetz-DE-Live-1.10.apk -O download.apk
+          cmp download.apk TTN-Stromnetz-DE-Live-1.10.apk
