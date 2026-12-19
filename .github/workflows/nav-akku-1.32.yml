@@ -1,0 +1,39 @@
+name: Bottom navigation AkkuMonitor 1.32
+on:
+  push:
+    branches: [firebase-updates-akku]
+    paths: ['.github/workflows/nav-akku-1.32.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download akku-v1.31 -p TTN-AkkuMonitor-1.31.apk -O previous.apk
+          echo 'f0b356d5243dbfe7ca68b2e5af15eb2b8ab3eaad65f10cdf20487eea68348e39  previous.apk' | sha256sum -c
+          python3 nav-design/akku.py
+          npm install --prefix "$RUNNER_TEMP/navtest" playwright@1.58.2 --no-save
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node nav-design/test.cjs
+      - env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out TTN-AkkuMonitor-1.32.apk aligned.apk
+          for apk in previous.apk TTN-AkkuMonitor-1.32.apk; do "$bt/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' > "$apk.cert"; done
+          cmp previous.apk.cert TTN-AkkuMonitor-1.32.apk.cert
+          gh release create akku-v1.32 TTN-AkkuMonitor-1.32.apk --target "$GITHUB_SHA" --latest=false --title 'TTN AkkuMonitor 1.32' --notes 'Reiter am unteren Rand mit richtungsabhängiger Sichtbarkeit beim Scrollen.'
+          gh release download akku-v1.32 -p TTN-AkkuMonitor-1.32.apk -O download.apk
+          cmp download.apk TTN-AkkuMonitor-1.32.apk
