@@ -109,8 +109,8 @@ public final class MainActivity extends Activity {
     }
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xff08121c);
-        getWindow().setNavigationBarColor(0xff101f2c);
+        
+        
         web=new WebView(this);
         web.setBackgroundColor(0xff08121c);
         android.widget.FrameLayout root=new android.widget.FrameLayout(this);root.setBackgroundColor(0xff08121c);root.addView(web);if(Build.VERSION.SDK_INT>=35)root.setOnApplyWindowInsetsListener((v,i)->{
@@ -125,6 +125,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Export(), "FileExport");
         web.setWebViewClient(new Client());
         setContentView(root);
+        de.ttn.ui.SystemFrame.install(this);
         openRegion(getPreferences(MODE_PRIVATE).getBoolean("europe",false));
     }
     private void openRegion(boolean europe) {

@@ -17,6 +17,8 @@ jobs:
       - run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
           python3 localize.py
+          python3 -m pip install --quiet playwright
+          python3 check_topnav.py
           gradle assembleRelease
           cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
       - uses: actions/upload-artifact@v4
