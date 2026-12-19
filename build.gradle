@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' version '8.7.3' }
 def appVersion = new groovy.json.JsonSlurper().parse(file('version.json'))
 android {
-    buildFeatures { buildConfig true }
+    buildFeatures { buildConfig true; aidl true }
     namespace 'de.ttn.akkumonitor'
     compileSdk 35
     defaultConfig {
@@ -17,4 +17,9 @@ android {
         assets.srcDirs = ['assets']
         res.srcDirs = ['res']
     }
+}
+
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
 }

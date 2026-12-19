@@ -1,5 +1,6 @@
 package de.ttn.akkumonitor;
 
+import rikka.shizuku.Shizuku;
 import android.app.*;
 import android.app.job.*;
 import android.content.*;
@@ -30,6 +31,7 @@ public class Dashboard extends Activity {
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
         if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);
+        Shizuku.addRequestPermissionResultListener(standbyPermission);
         log=new Sampler.Log(this);web=new WebView(this);web.setBackgroundColor(0xff08121c);android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.setBackgroundColor(0xff08121c);frame.addView(web);setContentView(frame);
         if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets bars=in.getInsets(WindowInsetsTypes.bars());
@@ -64,7 +66,7 @@ public class Dashboard extends Activity {
     }
     public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
-    public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
+    public void onDestroy(){Shizuku.removeRequestPermissionResultListener(standbyPermission);timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
     void row(JSONArray list,String label,Object val){list.put(new JSONArray().put(label).put(val==null?"—":val.toString()));}
     private long nextUsbRead;
@@ -170,8 +172,26 @@ public class Dashboard extends Activity {
         super.onSaveInstanceState(b);b.putLong("csvStart",csvStart);b.putLong("csvEnd",csvEnd);
     }
     private JSONArray activityCache;private long activityTime;
+    private final Shizuku.OnRequestPermissionResultListener standbyPermission=(code,result)->{
+        if(code!=146)return;
+        if(result==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));
+        else Toast.makeText(this,tr("Freigabe für die Standby-Diagnose fehlt.","Standby diagnostics permission denied."),Toast.LENGTH_LONG).show();
+    };
+    void toggleStandby(){
+        if(Standby.running){stopService(new Intent(this,Standby.class));return;}
+        try{
+            if(!Shizuku.pingBinder())throw new IllegalStateException();
+            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));
+            else Shizuku.requestPermission(146);
+        }catch(RuntimeException e){Toast.makeText(this,tr("Öffne Shizuku und starte den Dienst über WLAN-Debugging.","Open Shizuku and start its service using wireless debugging."),Toast.LENGTH_LONG).show();}
+    }
     void eventAction(Uri u){
         String action=u.getHost();EventLog events=EventLog.get(this);
+        if("standby".equals(action)){toggleStandby();web.postDelayed(()->{if(!isDestroyed())web.evaluateJavascript("refreshEvents()",null);},500);return;}
+        if("bundle".equals(action)){
+            Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"TTN-Diagnose-"+java.time.LocalDate.now()+".zip");
+            try{startActivityForResult(save,95);}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Dateidialog verfügbar","File picker unavailable"),Toast.LENGTH_LONG).show();}return;
+        }
         if("watch".equals(action)){
             SharedPreferences p=DrainWatch.prefs(this);boolean on=p.getBoolean("enabled",true);
             new AlertDialog.Builder(this).setTitle(tr("Verbrauchswarnungen","Drain alerts")).setItems(new String[]{
@@ -201,6 +221,8 @@ public class Dashboard extends Activity {
         if("mark".equals(action))events.record(Sampler.read(this),"user.external_power_connected");
         long before=0;try{before=Long.parseLong(u.getQueryParameter("before"));}catch(NumberFormatException ignored){}
         try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);
+            SharedPreferences standby=Standby.prefs(this);
+            page.put("standby",Standby.running).put("standbyStatus",standby.getString("status","")).put("standbyResult",standby.getString(de?"de":"en",""));
             boolean tracking=DrainWatch.prefs(this).getBoolean("apps",false);
             boolean allowed=tracking&&DrainWatch.access(this);
             long now=System.currentTimeMillis();
@@ -222,6 +244,14 @@ public class Dashboard extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==95 && result==RESULT_OK && data!=null && data.getData()!=null){
+            Uri target=data.getData();new Thread(()->{
+                String message;
+                try{DiagnosisBundle.write(this,target,de);message=tr("Diagnosepaket gespeichert","Diagnostic package saved");}
+                catch(Exception e){message=tr("ZIP-Export fehlgeschlagen. Bitte erneut versuchen.","ZIP export failed. Please try again.");}
+                final String msg=message;runOnUiThread(()->Toast.makeText(this,msg,Toast.LENGTH_LONG).show());
+            },"diagnosis-zip").start();return;
+        }
         if(request==94){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null){
                 Uri file=data.getData();new Thread(()->{
