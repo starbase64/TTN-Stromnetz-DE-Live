@@ -13,6 +13,10 @@ public class StatsReader extends IStatsReader.Stub {
         } catch(IOException e){return false;}
     }
     static boolean writeSnapshot(OutputStream out){
+        try{return collect(out);}
+        catch(Exception e){return false;}
+    }
+    static boolean collect(OutputStream out)throws IOException,InterruptedException{
         Process process = null;
         try {
             process = new ProcessBuilder("/system/bin/dumpsys", "-t", "15", "batterystats", "--charged")
@@ -23,7 +27,6 @@ public class StatsReader extends IStatsReader.Stub {
                 while((n=in.read(buffer))!=-1) out.write(buffer,0,n);
             }
             return process.waitFor(2, TimeUnit.SECONDS) && process.exitValue()==0;
-        } catch(Exception e){return false;}
-        finally {if(process!=null)process.destroy();}
+        } finally {if(process!=null)process.destroy();}
     }
 }

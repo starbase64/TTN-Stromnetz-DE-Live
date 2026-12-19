@@ -52,7 +52,7 @@ final class AccessSetup {
         try{return Settings.Global.getInt(app.getContentResolver(),key,-1);}catch(SecurityException e){return -1;}
     }
     static void result(Context c,boolean success,boolean direct){
-        Standby.prefs(c).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success).putBoolean("readDirect",direct).remove("readDetail").apply();
+        Standby.prefs(c).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success).putBoolean("readDirect",direct).remove("readDetail").remove("readError").apply();
     }
     void test(){
         if(!Standby.hasDump(app)){setup();return;}
@@ -63,32 +63,39 @@ final class AccessSetup {
             testing.set(false);
             ui.runOnUiThread(()->{
                 refresh();if(!alive()||ok)return;
-                new AlertDialog.Builder(ui).setTitle(tr("Probemessung fehlgeschlagen","Test reading failed"))
-                    .setMessage(tr("Prüfe den Nutzungszugriff für TTN AkkuMonitor und teste erneut. Alternativ kannst du die Diagnose über Shizuku starten.","Check usage access for TTN AkkuMonitor and try again. Alternatively start diagnostics via Shizuku."))
-                    .setPositiveButton(tr("Nutzungszugriff öffnen","Open usage access"),(d,w)->usage()).setNegativeButton(android.R.string.cancel,null).show();
+                String reason=Standby.prefs(app).getString("readError","");
+                String text=reason.isEmpty()?tr("Android hat keine Fehlerzeile geliefert.","Android returned no error line."):reason;
+                new AlertDialog.Builder(ui).setTitle(tr("Lesetest · technische Details","Read test · technical details"))
+                    .setMessage(text)
+                    .setPositiveButton(android.R.string.ok,null)
+                    .setNeutralButton(tr("Meldung kopieren","Copy message"),(d,w)->ui.getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("TTN AkkuMonitor",text))).show();
             });
         },"standby-access-test").start();
     }
     static boolean probe(Context app){
-        File file=null;boolean success=false;String detail="";
+        File file=null;boolean success=false;String detail="",reason="";
         try{
             file=File.createTempFile("access-test-", ".txt",app.getCacheDir());
             boolean finished;
-            try(FileOutputStream out=new FileOutputStream(file)){finished=StatsReader.writeSnapshot(out); }
+            try(FileOutputStream out=new FileOutputStream(file)){finished=StatsReader.collect(out);}
             try{StandbyStats.read(file);success=finished;if(!finished)detail="io";}
-            catch(IOException e){
+            catch(IOException e){detail=file.length()==0?"empty":"format";reason=e.toString();}
+            if(!success){
                 try(BufferedReader r=new BufferedReader(new FileReader(file))){
-                    String line=r.readLine();
-                    if(line==null)detail="empty";
-                    else if(line.toLowerCase(java.util.Locale.ROOT).contains("permission"))detail="denied";
-                    else if(line.contains("service") && line.contains("find"))detail="service";
-                    else detail="format";
+                    String line;
+                    while((line=r.readLine())!=null){
+                        String lower=line.toLowerCase(java.util.Locale.ROOT);
+                        if(lower.contains("permission")||lower.contains("denied")||lower.contains("securityexception"))detail="denied";
+                        else if(lower.contains("service")&&lower.contains("find"))detail="service";
+                        else continue;
+                        reason=line.trim();break;
+                    }
                 }
             }
-        }catch(Exception e){detail="io";}
+        }catch(Exception e){detail="io";reason=e.toString();}
         finally{if(file!=null)file.delete();}
-        result(app,success,true);
-        Standby.prefs(app).edit().putString("readDetail",detail).apply();
+        Standby.prefs(app).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success)
+            .putBoolean("readDirect",true).putString("readDetail",detail).putString("readError",reason.substring(0,Math.min(reason.length(),640))).apply();
         return success;
     }
     void noticeSetup(){
