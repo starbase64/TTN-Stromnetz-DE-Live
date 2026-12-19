@@ -1,0 +1,57 @@
+name: Site map Stromnetz-DE-Live 1.13
+on:
+  push:
+    branches: [stromnetz-push-test]
+    paths: ['.github/workflows/sites-strom-1.13.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.12 -p TTN-Stromnetz-DE-Live-1.12.apk -O previous.apk
+          echo '664320394310e74e9e88f1e29ab252fbf844dba49ef09d8961d6b0c90bf717c4  previous.apk' | sha256sum -c
+          unzip -o previous.apk 'assets/*.html'
+          python3 strom-sites/patch.py
+          curl -fsSL --retry 3 https://starbase64.github.io/TTN-Stromnetz-Live-HA/daten.json -o storage-snapshot.json
+          test "$(wc -c < storage-snapshot.json)" -le 8000000
+          node strom-gas/check.cjs
+          sed -i 's/const ctx={/const ctx={pumpMap:()=>"",/' strom-pump/check.cjs
+          node strom-pump/check.cjs
+          mkdir ui
+          cp assets/*.html ui/
+          gradle assembleRelease
+          cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
+          npm install --prefix "$RUNNER_TEMP/navtest" playwright@1.58.2 --no-save
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node strom-pull/test.cjs
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node strom-sites/check.cjs
+      - env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out TTN-Stromnetz-DE-Live-1.13.apk aligned.apk
+          for apk in previous.apk TTN-Stromnetz-DE-Live-1.13.apk; do "$bt/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' > "$apk.cert"; done
+          cmp previous.apk.cert TTN-Stromnetz-DE-Live-1.13.apk.cert
+          gh release create v1.13 TTN-Stromnetz-DE-Live-1.13.apk --target "$GITHUB_SHA" --latest=true --title 'TTN Stromnetz-DE-Live 1.13' --notes 'Deutschlandkarte mit 21 Pumpspeicherstandorten und Nennleistung in MW.'
+          gh release download v1.13 -p TTN-Stromnetz-DE-Live-1.13.apk -O download.apk
+          cmp download.apk TTN-Stromnetz-DE-Live-1.13.apk
