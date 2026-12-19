@@ -134,6 +134,14 @@ public final class MainActivity extends Activity {
     private com.google.mlkit.nl.translate.Translator translator;
     private com.google.android.gms.tasks.Task<Void> model;
     private final class Region {
+        @JavascriptInterface public String installedVersion(){
+            try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}
+            catch(android.content.pm.PackageManager.NameNotFoundException e){return "—";}
+        }
+        @JavascriptInterface public void project(){runOnUiThread(()->{
+            try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/starbase64/TTN-Stromnetz-DE-Live")));}
+            catch(android.content.ActivityNotFoundException e){message("No browser available","Kein Browser verfügbar");}
+        });}
         @JavascriptInterface public void weather(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"wetter.html":"weather.html")));}
         @JavascriptInterface public void enablePush(){runOnUiThread(()->de.ttn.update.ReleasePush.enable(MainActivity.this));}
         @JavascriptInterface public void updates(){runOnUiThread(()->checkUpdates(true));}
