@@ -9,6 +9,8 @@ import java.security.*;
 import java.security.cert.Certificate;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ArrayBlockingQueue;
+import io.github.muntashirakon.adb.android.AdbMdns;
 import io.github.muntashirakon.adb.AbsAdbConnectionManager;
 import io.github.muntashirakon.adb.AdbStream;
 
@@ -55,6 +57,37 @@ final class LocalPairing extends AbsAdbConnectionManager {
     }
     void authorize(Context c,String host,int pairing,int connection,String code)throws Exception{
         if(!pair(host,pairing,code)||!connect(host,connection))throw new java.io.IOException();
+        grantAndVerify(c);
+    }
+
+    private static InetSocketAddress discover(Context context,String type)throws Exception{
+        ArrayBlockingQueue<InetSocketAddress> found=new ArrayBlockingQueue<>(1);
+        AdbMdns search=new AdbMdns(context,type,(address,port)->{
+            if(address==null||port<1||port>65535)return;
+            try{
+                if(!address.isAnyLocalAddress() && NetworkInterface.getByInetAddress(address)!=null)
+                    found.offer(new InetSocketAddress(address,port));
+            }catch(SocketException ignored){}
+        });
+        try{
+            search.start();
+            InetSocketAddress endpoint=found.poll(12,TimeUnit.SECONDS);
+            if(endpoint==null)throw new java.io.IOException();
+            return endpoint;
+        }finally{search.stop();}
+    }
+
+    void authorizeAutomatically(Context c,String code)throws Exception{
+        // Resolve sequentially: older Android NSD implementations allow only one
+        // outstanding resolve, and pairing and connection use different endpoints.
+        InetSocketAddress pairing=discover(c,AdbMdns.SERVICE_TYPE_TLS_PAIRING);
+        if(!pair(pairing.getAddress().getHostAddress(),pairing.getPort(),code))throw new java.io.IOException();
+        InetSocketAddress connection=discover(c,AdbMdns.SERVICE_TYPE_TLS_CONNECT);
+        if(!connect(connection.getAddress().getHostAddress(),connection.getPort()))throw new java.io.IOException();
+        grantAndVerify(c);
+    }
+
+    private void grantAndVerify(Context c)throws Exception{
         // This screen only grants the declared diagnostic permission to this app.
         try(AdbStream stream=openStream("shell:pm grant "+c.getPackageName()+" android.permission.DUMP")){
             long until=android.os.SystemClock.elapsedRealtime()+12000;
