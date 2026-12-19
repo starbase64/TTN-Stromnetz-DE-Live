@@ -179,6 +179,28 @@ public class Dashboard extends Activity {
     };
     void toggleStandby(){
         if(Standby.running){stopService(new Intent(this,Standby.class));return;}
+        new AlertDialog.Builder(this).setTitle(tr("Standby-Diagnose","Standby diagnostics"))
+            .setItems(new String[]{tr("Direkt über Android lesen","Read directly from Android"),"Shizuku"},(dialog,item)->{
+                if(item==1){startShizukuStandby();return;}
+                directSetup();
+            }).show();
+    }
+    void directSetup(){
+        String grant="adb-handy shell pm grant "+getPackageName()+" android.permission.DUMP";
+        boolean granted=Standby.hasDump(this);
+        String explanation=granted?tr("Die ADB-Freigabe ist vorhanden. Beim Start prüft die App mit einer echten Messung, ob Android das Lesen erlaubt.","The ADB grant is present. Starting diagnostics checks access with a real reading."):
+            tr("Führe diesen Befehl einmal in Termux aus. Öffne anschließend diesen Dialog erneut.","Run this command once in Termux, then reopen this dialog.")+"\n\n"+grant;
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(tr("Direkter Lesezugriff","Direct read access")).setMessage(explanation+"\n\n"+tr("Die App liest den Android-Akkubericht lokal. Falls dein Gerät zusätzlich Nutzungszugriff verlangt, kannst du ihn hier erlauben.","The app reads the Android battery report locally. If your device also requires usage access, you can enable it here."))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setNeutralButton(tr("Nutzungszugriff","Usage access"),(d,w)->{
+                try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}
+                catch(ActivityNotFoundException e){Toast.makeText(this,tr("Einstellung nicht verfügbar","Setting unavailable"),Toast.LENGTH_LONG).show();}
+            });
+        if(granted)dialog.setPositiveButton(tr("Starten","Start"),(d,w)->startForegroundService(new Intent(this,Standby.class).putExtra(Standby.DIRECT,true)));
+        else dialog.setPositiveButton(tr("Befehl kopieren","Copy command"),(d,w)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("ADB",grant)));
+        dialog.show();
+    }
+    void startShizukuStandby(){
         try{
             if(!Shizuku.pingBinder())throw new IllegalStateException();
             if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));

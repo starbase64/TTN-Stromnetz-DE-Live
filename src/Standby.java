@@ -19,7 +19,13 @@ public class Standby extends Service {
     long start;
     File first;
     Shizuku.UserServiceArgs args;
-    boolean bound,registered;
+    boolean bound,registered,started;
+    volatile boolean directReady;
+    boolean direct;
+    static final String DIRECT="direct";
+    static boolean hasDump(Context c){
+        return c.checkSelfPermission(android.Manifest.permission.DUMP)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
     static File archive(Context c){return new File(c.getFilesDir(),"standby-last.zip");}
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("standby",0);}
     void status(String de,String en){prefs(this).edit().putString("status",Widgets.de(this)?de:en).apply();}
@@ -34,16 +40,40 @@ public class Standby extends Service {
         super.onCreate();running=true;
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("standby","Standby",NotificationManager.IMPORTANCE_LOW));
         startForeground(66,new Notification.Builder(this,"standby").setSmallIcon(R.drawable.logo).setContentTitle("TTN AkkuMonitor").setContentText(Widgets.de(this)?"Standby-Diagnose aktiv":"Standby diagnostics active").setOngoing(true).setContentIntent(Widgets.open(this)).build());
+    }
+    public int onStartCommand(Intent intent,int flags,int id){
+        if(started)return START_NOT_STICKY;
+        started=true;
+        direct=intent!=null && intent.getBooleanExtra(DIRECT,false);
         try{
             first=File.createTempFile("standby-", ".txt",getCacheDir());
-            args=new Shizuku.UserServiceArgs(new ComponentName(this,StatsReader.class)).processNameSuffix("stats").daemon(false).version(BuildConfig.VERSION_CODE);
-            status("Verbinde mit Shizuku …","Connecting to Shizuku …");
-            Shizuku.bindUserService(args,connection);bound=true;
+            if(direct){
+                if(!hasDump(this))throw new SecurityException();
+                status("Direkten Lesezugriff prüfen …","Checking direct read access …");
+                worker.execute(this::checkDirect);
+            }else{
+                args=new Shizuku.UserServiceArgs(new ComponentName(this,StatsReader.class)).processNameSuffix("stats").daemon(false).version(BuildConfig.VERSION_CODE);
+                status("Verbinde mit Shizuku …","Connecting to Shizuku …");
+                Shizuku.bindUserService(args,connection);bound=true;
+            }
             IntentFilter f=new IntentFilter(Intent.ACTION_SCREEN_OFF);f.addAction(Intent.ACTION_SCREEN_ON);f.addAction(Intent.ACTION_POWER_CONNECTED);f.addAction(Intent.ACTION_POWER_DISCONNECTED);
             registerReceiver(edges,f);registered=true;
-        }catch(Exception e){status("Shizuku nicht erreichbar. Start und Freigabe prüfen.","Shizuku unavailable. Check service and permission.");stopSelf();}
+        }catch(Exception e){if(direct)directError();else status("Shizuku nicht erreichbar. Start und Freigabe prüfen.","Shizuku unavailable. Check service and permission.");stopSelf();}
+        return START_NOT_STICKY;
     }
-    public int onStartCommand(Intent intent,int flags,int id){return START_NOT_STICKY;}
+    void directError(){
+        status("Direktzugriff fehlgeschlagen. Prüfe DUMP-Freigabe und Nutzungszugriff. Alternativ ist Shizuku verfügbar.","Direct read failed. Check the DUMP grant and usage access, or select Shizuku.");
+    }
+    void checkDirect(){
+        try{
+            try(FileOutputStream out=new FileOutputStream(first)){
+                if(!StatsReader.writeSnapshot(out))throw new IOException();
+            }
+            StandbyStats.read(first);
+            status("Direktzugriff geprüft. Warte auf die nächste Displaypause im Akkubetrieb.","Direct access verified. Waiting for the next screen-off period on battery.");
+            directReady=true;
+        }catch(Exception e){directError();stopSelf();}
+    }
     final BroadcastReceiver edges=new BroadcastReceiver(){
         public void onReceive(Context c,Intent intent){
             String action=intent.getAction();
@@ -54,7 +84,8 @@ public class Standby extends Service {
             if(off)generation++;
             Intent battery=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if(battery==null||battery.getIntExtra(BatteryManager.EXTRA_PLUGGED,-1)!=0)return;
-            IStatsReader remote=reader;if(remote==null)return;
+            IStatsReader remote=reader;
+            if((direct && !directReady)||(!direct && remote==null))return;
             int seq=generation;long when=System.currentTimeMillis();
             worker.execute(()->measure(off,seq,when,remote));
         }
@@ -65,7 +96,11 @@ public class Standby extends Service {
         File last=null,temp=null;
         try{
             File target=off?first:(last=File.createTempFile("standby-end", ".txt",getCacheDir()));
-            try(ParcelFileDescriptor fd=ParcelFileDescriptor.open(target,ParcelFileDescriptor.MODE_WRITE_ONLY|ParcelFileDescriptor.MODE_TRUNCATE)){
+            if(direct){
+                try(FileOutputStream out=new FileOutputStream(target)){
+                    if(!StatsReader.writeSnapshot(out))throw new IOException();
+                }
+            }else try(ParcelFileDescriptor fd=ParcelFileDescriptor.open(target,ParcelFileDescriptor.MODE_WRITE_ONLY|ParcelFileDescriptor.MODE_TRUNCATE)){
                 if(!remote.snapshot(fd))throw new IOException();
             }
             StandbyStats current=StandbyStats.read(target);

@@ -8,8 +8,13 @@ import java.util.concurrent.TimeUnit;
 public class StatsReader extends IStatsReader.Stub {
     public void destroy(){ System.exit(0); }
     public boolean snapshot(ParcelFileDescriptor output){
-        Process process = null;
         try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(output)) {
+            return writeSnapshot(out);
+        } catch(IOException e){return false;}
+    }
+    static boolean writeSnapshot(OutputStream out){
+        Process process = null;
+        try {
             process = new ProcessBuilder("/system/bin/dumpsys", "-t", "15", "batterystats", "--charged")
                 .redirectErrorStream(true).start();
             try(InputStream in = process.getInputStream()){
