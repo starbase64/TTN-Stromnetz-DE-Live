@@ -1,7 +1,7 @@
 name: Android build
 on:
   push:
-    branches: [akku-monitor]
+    branches: [appinfo-s24-akku]
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +29,6 @@ jobs:
           path: unsigned.apk
   release:
     needs: build
-    if: github.ref == 'refs/heads/akku-monitor' && contains(github.event.head_commit.message, '[release]')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -60,15 +59,7 @@ jobs:
           [[ "$metadata" == *"name='de.ttn.akkumonitor'"* && "$metadata" == *"versionCode='$code'"* && "$version" == "$(jq -er .name version.json)" ]]
           echo "Verified APK: $metadata"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Publish signed APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "akku-v$VERSION" --latest=false "TTN-AkkuMonitor-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN AkkuMonitor $VERSION" --notes "Live battery and hardware dashboard with local charge and discharge history."
-      - name: Verify published download
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          file="TTN-AkkuMonitor-$VERSION.apk"
-          gh release download "akku-v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file" --dir "$RUNNER_TEMP/verify"
-          cmp "$file" "$RUNNER_TEMP/verify/$file"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s24
+          path: TTN-AkkuMonitor-*.apk

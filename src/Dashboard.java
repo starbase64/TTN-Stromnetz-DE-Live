@@ -1,5 +1,7 @@
 package de.ttn.akkumonitor;
 
+import de.ttn.ui.AppInfo;
+import rikka.shizuku.Shizuku;
 import android.app.*;
 import android.app.job.*;
 import android.content.*;
@@ -19,17 +21,20 @@ import java.io.*;
 
 public class Dashboard extends Activity {
     private WebView web;
+    private AccessSetup accessSetup;
+    void refreshAccess(){if(ready && !isDestroyed())web.evaluateJavascript("refreshEvents()",null);}
     private Sampler.Log log;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private boolean de,ready,active,checking;
     private long lastSave,lastHistory;
     private String tr(String d,String e){return de?d:e;}
     public void onCreate(Bundle b){
-        super.onCreate(b);
+        super.onCreate(b);getSystemService(NotificationManager.class).cancel(Updated.NOTICE);accessSetup=new AccessSetup(this);
         if(b!=null){csvStart=b.getLong("csvStart");csvEnd=b.getLong("csvEnd");}
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
         if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);
+        Shizuku.addRequestPermissionResultListener(standbyPermission);
         log=new Sampler.Log(this);web=new WebView(this);web.setBackgroundColor(0xff08121c);android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.setBackgroundColor(0xff08121c);frame.addView(web);setContentView(frame);
         if(Build.VERSION.SDK_INT>=35)frame.setOnApplyWindowInsetsListener((v,in)->{
             android.graphics.Insets bars=in.getInsets(WindowInsetsTypes.bars());
@@ -46,7 +51,7 @@ public class Dashboard extends Activity {
                     startActivity(new Intent(Dashboard.this,DetailChart.class).putExtra("charge","charge".equals(u.getHost())).putExtra("metric",u.getQueryParameter("metric")));
                 }else if("eventlog".equals(req.getUrl().getScheme()))eventAction(req.getUrl());
                 else if("csv".equals(req.getUrl().getScheme()))chooseCsv();
-                else if("update".equals(req.getUrl().getScheme()))checkUpdate();return true;
+                else if("appinfo".equals(req.getUrl().getScheme()))de.ttn.ui.AppInfo.show(Dashboard.this,"https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-standby-diagnose",Dashboard.this::checkUpdate);return true;
             }
             public void onPageFinished(WebView w,String url){
                 ready=true;web.evaluateJavascript("init("+de+","+hardware()+","+JSONObject.quote(BuildConfig.VERSION_NAME)+");tab("+getIntent().getBooleanExtra("history",false)+");"+(getIntent().getBooleanExtra("events",false)?"openEvents()":""),null);
@@ -62,9 +67,9 @@ public class Dashboard extends Activity {
         super.onNewIntent(intent);setIntent(intent);
         if(ready)web.evaluateJavascript(intent.getBooleanExtra("events",false)?"openEvents()":"tab("+intent.getBooleanExtra("history",false)+")",null);
     }
-    public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
+    public void onResume(){super.onResume();getSystemService(NotificationManager.class).cancel(Updated.NOTICE);WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready){tick.run();refreshAccess();}}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
-    public void onDestroy(){timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
+    public void onDestroy(){Shizuku.removeRequestPermissionResultListener(standbyPermission);timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
     void row(JSONArray list,String label,Object val){list.put(new JSONArray().put(label).put(val==null?"—":val.toString()));}
     private long nextUsbRead;
@@ -170,8 +175,59 @@ public class Dashboard extends Activity {
         super.onSaveInstanceState(b);b.putLong("csvStart",csvStart);b.putLong("csvEnd",csvEnd);
     }
     private JSONArray activityCache;private long activityTime;
+    private final Shizuku.OnRequestPermissionResultListener standbyPermission=(code,result)->{
+        if(code!=146)return;
+        if(result==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));
+        else Toast.makeText(this,tr("Freigabe für die Standby-Diagnose fehlt.","Standby diagnostics permission denied."),Toast.LENGTH_LONG).show();
+    };
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(code,permissions,grants);
+        if(code==227 && grants.length>0){
+            if(grants[0]==PackageManager.PERMISSION_GRANTED)accessSetup.noticeSetup();
+            else accessSetup.form(false);
+        }
+    }
+    void toggleStandby(){
+        if(Standby.running){stopService(new Intent(this,Standby.class));return;}
+        new AlertDialog.Builder(this).setTitle(tr("Standby-Diagnose","Standby diagnostics"))
+            .setItems(new String[]{tr("Direkt über Android lesen","Read directly from Android"),"Shizuku"},(dialog,item)->{
+                if(item==1){startShizukuStandby();return;}
+                if(Standby.hasDump(this))directSetup();else accessSetup.setup();
+            }).show();
+    }
+    void directSetup(){
+        String grant="adb shell pm grant "+getPackageName()+" android.permission.DUMP";
+        boolean granted=Standby.hasDump(this);
+        String explanation=granted?tr("Die ADB-Freigabe ist vorhanden. Beim Start prüft die App mit einer echten Messung, ob Android das Lesen erlaubt.","The ADB grant is present. Starting diagnostics checks access with a real reading."):
+            tr("Am Computer die Android SDK Platform-Tools öffnen. USB-Debugging am Handy einschalten, per USB verbinden und die Bestätigung am Handy annehmen. Im Terminal aus dem Platform-Tools-Ordner ausführen (unter Windows PowerShell bei Bedarf .\\adb statt adb). Kehre danach zum Statusmonitor zurück.","On a computer open Android SDK Platform-Tools. Enable USB debugging, connect by USB and accept the prompt on the phone. Run this in the platform-tools folder (in Windows PowerShell use .\\adb if needed), then return to the status monitor.")+"\n\n"+grant;
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(tr("Direkter Lesezugriff","Direct read access")).setMessage(explanation+"\n\n"+tr("Die App liest den Android-Akkubericht lokal. Falls dein Gerät zusätzlich Nutzungszugriff verlangt, kannst du ihn hier erlauben.","The app reads the Android battery report locally. If your device also requires usage access, you can enable it here."))
+            .setNegativeButton(android.R.string.cancel,null)
+            .setNeutralButton(tr("Nutzungszugriff","Usage access"),(d,w)->{
+                try{startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));}
+                catch(ActivityNotFoundException e){Toast.makeText(this,tr("Einstellung nicht verfügbar","Setting unavailable"),Toast.LENGTH_LONG).show();}
+            });
+        if(granted)dialog.setPositiveButton(tr("Starten","Start"),(d,w)->startForegroundService(new Intent(this,Standby.class).putExtra(Standby.DIRECT,true)));
+        else dialog.setPositiveButton(tr("Befehl kopieren","Copy command"),(d,w)->getSystemService(android.content.ClipboardManager.class).setPrimaryClip(android.content.ClipData.newPlainText("ADB",grant)));
+        dialog.show();
+    }
+    void startShizukuStandby(){
+        try{
+            if(!Shizuku.pingBinder())throw new IllegalStateException();
+            if(Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED)startForegroundService(new Intent(this,Standby.class));
+            else Shizuku.requestPermission(146);
+        }catch(RuntimeException e){Toast.makeText(this,tr("Öffne Shizuku und starte den Dienst über WLAN-Debugging.","Open Shizuku and start its service using wireless debugging."),Toast.LENGTH_LONG).show();}
+    }
     void eventAction(Uri u){
         String action=u.getHost();EventLog events=EventLog.get(this);
+        if("access-setup".equals(action)){accessSetup.setup();return;}
+        if("access-usage".equals(action)){accessSetup.usage();return;}
+        if("access-test".equals(action)){accessSetup.test();return;}
+        if("access-wireless".equals(action)){accessSetup.wireless();return;}
+        if("standby".equals(action)){toggleStandby();web.postDelayed(()->{if(!isDestroyed())web.evaluateJavascript("refreshEvents()",null);},500);return;}
+        if("bundle".equals(action)){
+            Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"TTN-Diagnose-"+java.time.LocalDate.now()+".zip");
+            try{startActivityForResult(save,95);}catch(ActivityNotFoundException e){Toast.makeText(this,tr("Kein Dateidialog verfügbar","File picker unavailable"),Toast.LENGTH_LONG).show();}return;
+        }
         if("watch".equals(action)){
             SharedPreferences p=DrainWatch.prefs(this);boolean on=p.getBoolean("enabled",true);
             new AlertDialog.Builder(this).setTitle(tr("Verbrauchswarnungen","Drain alerts")).setItems(new String[]{
@@ -200,7 +256,9 @@ public class Dashboard extends Activity {
         }
         if("mark".equals(action))events.record(Sampler.read(this),"user.external_power_connected");
         long before=0;try{before=Long.parseLong(u.getQueryParameter("before"));}catch(NumberFormatException ignored){}
-        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);
+        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running).put("access",accessSetup.state());
+            SharedPreferences standby=Standby.prefs(this);
+            page.put("standby",Standby.running).put("standbyStatus",standby.getString("status","")).put("standbyResult",standby.getString(de?"de":"en",""));
             boolean tracking=DrainWatch.prefs(this).getBoolean("apps",false);
             boolean allowed=tracking&&DrainWatch.access(this);
             long now=System.currentTimeMillis();
@@ -222,6 +280,14 @@ public class Dashboard extends Activity {
     }
     protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==95 && result==RESULT_OK && data!=null && data.getData()!=null){
+            Uri target=data.getData();new Thread(()->{
+                String message;
+                try{DiagnosisBundle.write(this,target,de);message=tr("Diagnosepaket gespeichert","Diagnostic package saved");}
+                catch(Exception e){message=tr("ZIP-Export fehlgeschlagen. Bitte erneut versuchen.","ZIP export failed. Please try again.");}
+                final String msg=message;runOnUiThread(()->Toast.makeText(this,msg,Toast.LENGTH_LONG).show());
+            },"diagnosis-zip").start();return;
+        }
         if(request==94){
             if(result==RESULT_OK&&data!=null&&data.getData()!=null){
                 Uri file=data.getData();new Thread(()->{
@@ -307,24 +373,29 @@ public class Dashboard extends Activity {
                 if(release!=null && release.optInt("code")<BuildConfig.VERSION_CODE){
                     dialog.setTitle(tr("Installierte Version ist neuer","Installed version is newer")).setPositiveButton(android.R.string.ok,null);
                 }else if(release!=null){
-                    String url=release.optString("download");
+
                     android.widget.LinearLayout body=new android.widget.LinearLayout(this);
                     body.setOrientation(android.widget.LinearLayout.VERTICAL);
                     int pad=Math.round(20*getResources().getDisplayMetrics().density);
                     body.setPadding(pad,pad/2,pad,pad/2);
                     android.widget.Button download=new android.widget.Button(this);
                     download.setAllCaps(false);
-                    download.setText(tr("APK herunterladen","Download APK")+" · "+latest);
+                    download.setText(tr("Herunterladen und installieren","Download and install")+" · "+latest);
                     download.setTextColor(0xff08121c);
                     android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
                     bg.setColor(0xff57e7c7);bg.setCornerRadius(pad*.6f);download.setBackground(bg);
-                    download.setOnClickListener(v->openReleaseLink(url));body.addView(download);
+                    body.addView(download);
                     android.widget.TextView link=new android.widget.TextView(this);
                     link.setText("TTN-AkkuMonitor-"+latest+".apk");link.setTextSize(15);
                     link.setPaintFlags(link.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
                     link.setTextColor(0xff57e7c7);link.setGravity(android.view.Gravity.CENTER);
-                    link.setPadding(0,pad/2,0,pad/2);link.setOnClickListener(v->openReleaseLink(url));body.addView(link);
-                    dialog.setView(body).setNegativeButton(tr("Schließen","Close"),null);
+                    link.setPadding(0,pad/2,0,pad/2);body.addView(link);
+                    AlertDialog shown=dialog.setView(body).setNegativeButton(tr("Schließen","Close"),null).create();
+                    android.view.View.OnClickListener install=v->{
+                        shown.dismiss();
+                        startActivity(new Intent(this,UpdateInstall.class).putExtra("version",latest).putExtra("code",release.optInt("code")));
+                    };
+                    download.setOnClickListener(install);link.setOnClickListener(install);shown.show();return;
                 }else dialog.setPositiveButton("GitHub",(d,w)->openReleaseLink(RELEASES+"?q=akku-v")).setNegativeButton(android.R.string.cancel,null);
                 dialog.show();
             });
