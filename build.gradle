@@ -1,4 +1,4 @@
-plugins { id 'com.android.application' version '8.7.3' }
+plugins { id 'com.android.application' version '8.7.3'; id 'com.google.gms.google-services' version '4.4.2' apply false }
 android {
     namespace 'de.ttn.stromnetz'
     compileSdk 35
@@ -6,8 +6,8 @@ android {
         applicationId 'de.ttn.stromnetz'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '1.5'
+        versionCode 7
+        versionName '1.6'
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'
@@ -17,3 +17,8 @@ android {
     }
 }
 dependencies { implementation 'com.google.mlkit:translate:17.0.3' }
+
+if (file('google-services.json').exists()) {
+    apply plugin: 'com.google.gms.google-services'
+}
+dependencies { implementation platform('com.google.firebase:firebase-bom:33.7.0'); implementation 'com.google.firebase:firebase-messaging' }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "19815126381",
+    "project_id": "ttn-app-updates",
+    "storage_bucket": "ttn-app-updates.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:19815126381:android:9014306a797926af05f664",
+        "android_client_info": {
+          "package_name": "de.ttn.stromnetz"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-62k8ArWNWNHKVGUTM6e5gwWPzlO_ZpA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

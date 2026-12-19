@@ -135,6 +135,7 @@ public final class MainActivity extends Activity {
     private com.google.android.gms.tasks.Task<Void> model;
     private final class Region {
         @JavascriptInterface public void weather(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"wetter.html":"weather.html")));}
+        @JavascriptInterface public void enablePush(){runOnUiThread(()->de.ttn.update.ReleasePush.enable(MainActivity.this));}
         @JavascriptInterface public void updates(){runOnUiThread(()->checkUpdates(true));}
         @JavascriptInterface public void news(){runOnUiThread(()->web.loadUrl(ORIGIN+(german()?"nachrichten.html":"news.html")));}
         @JavascriptInterface public void returnToDashboard(){runOnUiThread(()->openRegion(getPreferences(MODE_PRIVATE).getBoolean("europe",false)));}
@@ -161,6 +162,11 @@ public final class MainActivity extends Activity {
         }
     }
     private static final String RELEASES = "https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/";
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==de.ttn.update.ReleasePush.REQUEST_NOTICES && grants.length>0 && grants[0]==0)de.ttn.update.ReleasePush.enable(this);
+    }
+    @Override protected void onNewIntent(android.content.Intent intent){super.onNewIntent(intent);setIntent(intent);}
     private boolean checkingUpdates;
     private static int compareVersions(String a, String b) {
         String[] x=a.split("\\."), y=b.split("\\.");
@@ -203,8 +209,7 @@ public final class MainActivity extends Activity {
                         .setMessage(installed+" → "+version+"\nGitHub · TTN Stromnetz DE Live")
                         .setNegativeButton(german()?"Später":"Later",null)
                         .setPositiveButton(german()?"APK herunterladen":"Download APK",(dialog,which)->{
-                            try{startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse(url)));}
-                            catch(android.content.ActivityNotFoundException ex){message("No browser available","Kein Browser verfügbar");}
+                            de.ttn.update.UpdateInstall.open(this,url,version,0);
                         }).show();
                 });
             }catch(Exception ex){runOnUiThread(()->{checkingUpdates=false;if(manual&&!isDestroyed())message("Could not check GitHub for updates","Update-Prüfung bei GitHub fehlgeschlagen");});}
@@ -259,6 +264,6 @@ public final class MainActivity extends Activity {
         web.evaluateJavascript("window.backApp && backApp()",v->{if(!"true".equals(v))finish();});
     }
     @Override protected void onPause(){web.onPause();web.pauseTimers();super.onPause();}
-    @Override protected void onResume(){super.onResume();checkUpdates(false);web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
+    @Override protected void onResume(){super.onResume();boolean fromPush=(getPackageName()+".CHECK_UPDATE").equals(getIntent().getAction());if(fromPush)getIntent().setAction(null);checkUpdates(fromPush);web.resumeTimers();web.onResume();web.evaluateJavascript("window.wake && wake()",null);}
     @Override protected void onDestroy(){if(translator!=null)translator.close();web.destroy();super.onDestroy();}
 }

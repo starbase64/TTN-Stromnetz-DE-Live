@@ -25,7 +25,7 @@ jobs:
           path: unsigned.apk
   release:
     needs: build
-    if: github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[release]')
+    if: github.ref == 'refs/heads/stromnetz-push-test'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,7 +51,7 @@ jobs:
           "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out "$file" unsigned.apk
           "$bt/apksigner" verify --verbose --print-certs "$file"
           echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Publish signed APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "TTN-Stromnetz-DE-Live-$VERSION.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "TTN Stromnetz DE Live $VERSION" --generate-notes
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stromnetz-push-test
+          path: TTN-Stromnetz-DE-Live-*.apk
