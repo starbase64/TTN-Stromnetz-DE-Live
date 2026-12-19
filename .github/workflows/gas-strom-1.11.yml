@@ -1,0 +1,54 @@
+name: Gas storage Stromnetz-DE-Live 1.11
+on:
+  push:
+    branches: [stromnetz-push-test]
+    paths: ['.github/workflows/gas-strom-1.11.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.10 -p TTN-Stromnetz-DE-Live-1.10.apk -O previous.apk
+          echo 'ad0c6274cd0ab968f233b177fababcd2e048879f18a58b33c7f62e238cbe4720  previous.apk' | sha256sum -c
+          unzip -o previous.apk 'assets/*'
+          python3 strom-gas/patch.py
+          curl -fsSL --retry 3 https://starbase64.github.io/TTN-Stromnetz-Live-HA/daten.json -o storage-snapshot.json
+          test "$(wc -c < storage-snapshot.json)" -le 8000000
+          node strom-gas/check.cjs
+          mkdir ui
+          cp assets/*.html ui/
+          gradle assembleRelease
+          cp build/outputs/apk/release/*-unsigned.apk unsigned.apk
+          npm install --prefix "$RUNNER_TEMP/navtest" playwright@1.58.2 --no-save
+          NODE_PATH="$RUNNER_TEMP/navtest/node_modules" CHROME="$(which google-chrome)" node strom-pull/test.cjs
+      - env:
+          SIGNING: ${{ secrets.ANDROID_RELEASE_SIGNING }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          umask 077
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$SIGNING" | jq -er .key | base64 -d > "$key"
+          export STOREPASS="$(printf '%s' "$SIGNING" | jq -er .password)"
+          unset SIGNING
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -P 16 -f 4 unsigned.apk aligned.apk
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:STOREPASS --out TTN-Stromnetz-DE-Live-1.11.apk aligned.apk
+          for apk in previous.apk TTN-Stromnetz-DE-Live-1.11.apk; do "$bt/apksigner" verify --print-certs "$apk" | grep 'certificate SHA-256 digest' > "$apk.cert"; done
+          cmp previous.apk.cert TTN-Stromnetz-DE-Live-1.11.apk.cert
+          gh release create v1.11 TTN-Stromnetz-DE-Live-1.11.apk --target "$GITHUB_SHA" --latest=true --title 'TTN Stromnetz-DE-Live 1.11' --notes 'Gasspeicher Deutschland mit Gastag und verfügbaren Speicherstandorten wie im Web-Dashboard.'
+          gh release download v1.11 -p TTN-Stromnetz-DE-Live-1.11.apk -O download.apk
+          cmp download.apk TTN-Stromnetz-DE-Live-1.11.apk
