@@ -28,7 +28,7 @@ public class Dashboard extends Activity {
     private long lastSave,lastHistory;
     private String tr(String d,String e){return de?d:e;}
     public void onCreate(Bundle b){
-        super.onCreate(b);accessSetup=new AccessSetup(this);
+        super.onCreate(b);getSystemService(NotificationManager.class).cancel(Updated.NOTICE);accessSetup=new AccessSetup(this);
         if(b!=null){csvStart=b.getLong("csvStart");csvEnd=b.getLong("csvEnd");}
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
@@ -66,7 +66,7 @@ public class Dashboard extends Activity {
         super.onNewIntent(intent);setIntent(intent);
         if(ready)web.evaluateJavascript(intent.getBooleanExtra("events",false)?"openEvents()":"tab("+intent.getBooleanExtra("history",false)+")",null);
     }
-    public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready){tick.run();refreshAccess();}}
+    public void onResume(){super.onResume();getSystemService(NotificationManager.class).cancel(Updated.NOTICE);WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready){tick.run();refreshAccess();}}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
     public void onDestroy(){Shizuku.removeRequestPermissionResultListener(standbyPermission);timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
@@ -365,24 +365,29 @@ public class Dashboard extends Activity {
                 if(release!=null && release.optInt("code")<BuildConfig.VERSION_CODE){
                     dialog.setTitle(tr("Installierte Version ist neuer","Installed version is newer")).setPositiveButton(android.R.string.ok,null);
                 }else if(release!=null){
-                    String url=release.optString("download");
+
                     android.widget.LinearLayout body=new android.widget.LinearLayout(this);
                     body.setOrientation(android.widget.LinearLayout.VERTICAL);
                     int pad=Math.round(20*getResources().getDisplayMetrics().density);
                     body.setPadding(pad,pad/2,pad,pad/2);
                     android.widget.Button download=new android.widget.Button(this);
                     download.setAllCaps(false);
-                    download.setText(tr("APK herunterladen","Download APK")+" · "+latest);
+                    download.setText(tr("Herunterladen und installieren","Download and install")+" · "+latest);
                     download.setTextColor(0xff08121c);
                     android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
                     bg.setColor(0xff57e7c7);bg.setCornerRadius(pad*.6f);download.setBackground(bg);
-                    download.setOnClickListener(v->openReleaseLink(url));body.addView(download);
+                    body.addView(download);
                     android.widget.TextView link=new android.widget.TextView(this);
                     link.setText("TTN-AkkuMonitor-"+latest+".apk");link.setTextSize(15);
                     link.setPaintFlags(link.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
                     link.setTextColor(0xff57e7c7);link.setGravity(android.view.Gravity.CENTER);
-                    link.setPadding(0,pad/2,0,pad/2);link.setOnClickListener(v->openReleaseLink(url));body.addView(link);
-                    dialog.setView(body).setNegativeButton(tr("Schließen","Close"),null);
+                    link.setPadding(0,pad/2,0,pad/2);body.addView(link);
+                    AlertDialog shown=dialog.setView(body).setNegativeButton(tr("Schließen","Close"),null).create();
+                    android.view.View.OnClickListener install=v->{
+                        shown.dismiss();
+                        startActivity(new Intent(this,UpdateInstall.class).putExtra("version",latest).putExtra("code",release.optInt("code")));
+                    };
+                    download.setOnClickListener(install);link.setOnClickListener(install);shown.show();return;
                 }else dialog.setPositiveButton("GitHub",(d,w)->openReleaseLink(RELEASES+"?q=akku-v")).setNegativeButton(android.R.string.cancel,null);
                 dialog.show();
             });
