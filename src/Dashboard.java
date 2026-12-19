@@ -20,13 +20,15 @@ import java.io.*;
 
 public class Dashboard extends Activity {
     private WebView web;
+    private AccessSetup accessSetup;
+    void refreshAccess(){if(ready && !isDestroyed())web.evaluateJavascript("refreshEvents()",null);}
     private Sampler.Log log;
     private final Handler timer=new Handler(Looper.getMainLooper());
     private boolean de,ready,active,checking;
     private long lastSave,lastHistory;
     private String tr(String d,String e){return de?d:e;}
     public void onCreate(Bundle b){
-        super.onCreate(b);
+        super.onCreate(b);accessSetup=new AccessSetup(this);
         if(b!=null){csvStart=b.getLong("csvStart");csvEnd=b.getLong("csvEnd");}
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
         getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
@@ -64,7 +66,7 @@ public class Dashboard extends Activity {
         super.onNewIntent(intent);setIntent(intent);
         if(ready)web.evaluateJavascript(intent.getBooleanExtra("events",false)?"openEvents()":"tab("+intent.getBooleanExtra("history",false)+")",null);
     }
-    public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready)tick.run();}
+    public void onResume(){super.onResume();WidgetLive.ensure(this);Widgets.refresh(this);active=true;lastHistory=0;if(ready){tick.run();refreshAccess();}}
     public void onPause(){active=false;timer.removeCallbacks(tick);super.onPause();}
     public void onDestroy(){Shizuku.removeRequestPermissionResultListener(standbyPermission);timer.removeCallbacks(tick);log.close();web.destroy();super.onDestroy();}
     String num(Double n,int digits,String unit){return n==null?"—":String.format(de?Locale.GERMANY:Locale.US,"%."+digits+"f %s",n,unit);}
@@ -182,14 +184,14 @@ public class Dashboard extends Activity {
         new AlertDialog.Builder(this).setTitle(tr("Standby-Diagnose","Standby diagnostics"))
             .setItems(new String[]{tr("Direkt über Android lesen","Read directly from Android"),"Shizuku"},(dialog,item)->{
                 if(item==1){startShizukuStandby();return;}
-                directSetup();
+                if(Standby.hasDump(this))directSetup();else accessSetup.setup();
             }).show();
     }
     void directSetup(){
-        String grant="adb-handy shell pm grant "+getPackageName()+" android.permission.DUMP";
+        String grant="adb shell pm grant "+getPackageName()+" android.permission.DUMP";
         boolean granted=Standby.hasDump(this);
         String explanation=granted?tr("Die ADB-Freigabe ist vorhanden. Beim Start prüft die App mit einer echten Messung, ob Android das Lesen erlaubt.","The ADB grant is present. Starting diagnostics checks access with a real reading."):
-            tr("Führe diesen Befehl einmal in Termux aus. Öffne anschließend diesen Dialog erneut.","Run this command once in Termux, then reopen this dialog.")+"\n\n"+grant;
+            tr("Am Computer die Android SDK Platform-Tools öffnen. USB-Debugging am Handy einschalten, per USB verbinden und die Bestätigung am Handy annehmen. Im Terminal aus dem Platform-Tools-Ordner ausführen (unter Windows PowerShell bei Bedarf .\\adb statt adb). Kehre danach zum Statusmonitor zurück.","On a computer open Android SDK Platform-Tools. Enable USB debugging, connect by USB and accept the prompt on the phone. Run this in the platform-tools folder (in Windows PowerShell use .\\adb if needed), then return to the status monitor.")+"\n\n"+grant;
         AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(tr("Direkter Lesezugriff","Direct read access")).setMessage(explanation+"\n\n"+tr("Die App liest den Android-Akkubericht lokal. Falls dein Gerät zusätzlich Nutzungszugriff verlangt, kannst du ihn hier erlauben.","The app reads the Android battery report locally. If your device also requires usage access, you can enable it here."))
             .setNegativeButton(android.R.string.cancel,null)
             .setNeutralButton(tr("Nutzungszugriff","Usage access"),(d,w)->{
@@ -209,6 +211,10 @@ public class Dashboard extends Activity {
     }
     void eventAction(Uri u){
         String action=u.getHost();EventLog events=EventLog.get(this);
+        if("access-setup".equals(action)){accessSetup.setup();return;}
+        if("access-usage".equals(action)){accessSetup.usage();return;}
+        if("access-test".equals(action)){accessSetup.test();return;}
+        if("access-wireless".equals(action)){accessSetup.wireless();return;}
         if("standby".equals(action)){toggleStandby();web.postDelayed(()->{if(!isDestroyed())web.evaluateJavascript("refreshEvents()",null);},500);return;}
         if("bundle".equals(action)){
             Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip").putExtra(Intent.EXTRA_TITLE,"TTN-Diagnose-"+java.time.LocalDate.now()+".zip");
@@ -242,7 +248,7 @@ public class Dashboard extends Activity {
         }
         if("mark".equals(action))events.record(Sampler.read(this),"user.external_power_connected");
         long before=0;try{before=Long.parseLong(u.getQueryParameter("before"));}catch(NumberFormatException ignored){}
-        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running);
+        try{JSONObject page=events.page(before,de);page.put("running",Diagnosis.running).put("access",accessSetup.state());
             SharedPreferences standby=Standby.prefs(this);
             page.put("standby",Standby.running).put("standbyStatus",standby.getString("status","")).put("standbyResult",standby.getString(de?"de":"en",""));
             boolean tracking=DrainWatch.prefs(this).getBoolean("apps",false);

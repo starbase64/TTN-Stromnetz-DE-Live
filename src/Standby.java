@@ -70,9 +70,10 @@ public class Standby extends Service {
                 if(!StatsReader.writeSnapshot(out))throw new IOException();
             }
             StandbyStats.read(first);
+            AccessSetup.result(this,true,true);
             status("Direktzugriff geprüft. Warte auf die nächste Displaypause im Akkubetrieb.","Direct access verified. Waiting for the next screen-off period on battery.");
             directReady=true;
-        }catch(Exception e){directError();stopSelf();}
+        }catch(Exception e){AccessSetup.result(this,false,true);directError();stopSelf();}
     }
     final BroadcastReceiver edges=new BroadcastReceiver(){
         public void onReceive(Context c,Intent intent){
@@ -104,6 +105,7 @@ public class Standby extends Service {
                 if(!remote.snapshot(fd))throw new IOException();
             }
             StandbyStats current=StandbyStats.read(target);
+            AccessSetup.result(this,true,direct);
             if(seq!=generation)return;
             if(off){
                 firstGeneration=seq;start=when;status("Startwert gespeichert. Warte auf das Einschalten.","Baseline saved. Waiting for screen on.");return;

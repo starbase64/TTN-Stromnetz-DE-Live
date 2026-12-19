@@ -1,0 +1,122 @@
+package de.ttn.akkumonitor;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.text.InputType;
+import android.widget.*;
+import java.io.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.json.*;
+import rikka.shizuku.Shizuku;
+
+final class AccessSetup {
+    final Dashboard ui;
+    final Context app;
+    static final AtomicBoolean pairing=new AtomicBoolean(), testing=new AtomicBoolean();
+    AccessSetup(Dashboard activity){ui=activity;app=activity.getApplicationContext();}
+    String tr(String de,String en){return Widgets.de(app)?de:en;}
+    boolean alive(){return !ui.isDestroyed()&&!ui.isFinishing();}
+    void refresh(){if(alive())ui.refreshAccess();}
+    void message(String body){
+        if(alive())new AlertDialog.Builder(ui).setTitle(tr("Diagnosezugriff","Diagnostic access")).setMessage(body).setPositiveButton(android.R.string.ok,null).show();
+    }
+    void open(Intent intent,Intent fallback){
+        try{ui.startActivity(intent);}catch(ActivityNotFoundException|SecurityException e){
+            if(fallback!=null)open(fallback,null);
+            else message(tr("Diese Einstellung ist auf deinem Gerät nur über die Systemeinstellungen erreichbar.","Open this setting manually in system settings."));
+        }
+    }
+    void usage(){
+        open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS,Uri.parse("package:"+app.getPackageName())),new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+    }
+    void device(){open(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),new Intent(Settings.ACTION_SETTINGS));}
+    void wireless(){
+        open(new Intent("android.settings.WIRELESS_DEBUGGING_SETTINGS"),new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
+    }
+    JSONObject state()throws JSONException{
+        int dev=setting(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED);
+        int wifi=setting("adb_wifi_enabled");
+        int shizuku=0;
+        try{if(Shizuku.pingBinder())shizuku=Shizuku.checkSelfPermission()==android.content.pm.PackageManager.PERMISSION_GRANTED?2:1;}
+        catch(RuntimeException ignored){}
+        android.content.SharedPreferences prefs=Standby.prefs(app);
+        return new JSONObject().put("dev",dev).put("wifi",wifi).put("supported",Build.VERSION.SDK_INT>=30)
+            .put("dump",Standby.hasDump(app)).put("usage",DrainWatch.access(app)).put("shizuku",shizuku)
+            .put("testAt",prefs.getLong("readAt",0)).put("testOk",prefs.getBoolean("readOk",false))
+            .put("testDirect",prefs.getBoolean("readDirect",true)).put("testing",testing.get()).put("pairing",pairing.get());
+    }
+    int setting(String key){
+        try{return Settings.Global.getInt(app.getContentResolver(),key,-1);}catch(SecurityException e){return -1;}
+    }
+    static void result(Context c,boolean success,boolean direct){
+        Standby.prefs(c).edit().putLong("readAt",System.currentTimeMillis()).putBoolean("readOk",success).putBoolean("readDirect",direct).apply();
+    }
+    void test(){
+        if(!Standby.hasDump(app)){setup();return;}
+        if(!testing.compareAndSet(false,true))return;
+        refresh();
+        new Thread(()->{
+            File file=null;boolean success=false;
+            try{
+                file=File.createTempFile("access-test-", ".txt",app.getCacheDir());
+                try(FileOutputStream out=new FileOutputStream(file)){if(!StatsReader.writeSnapshot(out))throw new IOException();}
+                StandbyStats.read(file);success=true;
+            }catch(Exception ignored){}finally{if(file!=null)file.delete();}
+            result(app,success,true);testing.set(false);
+            boolean ok=success;
+            ui.runOnUiThread(()->{
+                refresh();if(!alive()||ok)return;
+                new AlertDialog.Builder(ui).setTitle(tr("Probemessung fehlgeschlagen","Test reading failed"))
+                    .setMessage(tr("Prüfe den Nutzungszugriff für TTN AkkuMonitor und teste erneut. Alternativ kannst du die Diagnose über Shizuku starten.","Check usage access for TTN AkkuMonitor and try again. Alternatively start diagnostics via Shizuku."))
+                    .setPositiveButton(tr("Nutzungszugriff öffnen","Open usage access"),(d,w)->usage()).setNegativeButton(android.R.string.cancel,null).show();
+            });
+        },"standby-access-test").start();
+    }
+    void setup(){
+        if(Build.VERSION.SDK_INT<30){ui.directSetup();return;}
+        if(pairing.get())return;
+        String[] items={tr("1 · Geräteinformationen öffnen","1 · Open device information"),tr("2 · WLAN-Debugging öffnen","2 · Open wireless debugging"),
+            tr("3 · Kopplungscode eingeben","3 · Enter pairing code"),tr("Alternativ: Freigabe am Computer","Alternative: grant using a computer")};
+        new AlertDialog.Builder(ui).setTitle(tr("Einrichtung auf diesem Handy","Set up on this phone"))
+            .setItems(items,(d,i)->{
+                if(i==0)new AlertDialog.Builder(ui).setMessage(tr("Tippe unter Geräteinformationen (bei Samsung unter Softwareinformationen) siebenmal auf Buildnummer. Bestätige die Geräte-PIN, falls Android fragt. Kehre anschließend hierher zurück.","In device information (Software information on Samsung), tap Build number seven times. Confirm your device PIN if prompted, then return here."))
+                    .setPositiveButton(tr("Geräteinformationen","Device information"),(a,b)->device()).setNegativeButton(android.R.string.cancel,null).show();
+                if(i==1)new AlertDialog.Builder(ui).setMessage(tr("Verbinde dich mit WLAN. Aktiviere in den Entwickleroptionen „Debugging über WLAN“. Öffne die Detailseite und notiere IP-Adresse und Verbindungsport. Öffne AkkuMonitor und die Einstellungen im geteilten Bildschirm, damit der Kopplungscode sichtbar bleibt.","Connect to Wi-Fi. Enable Wireless debugging in Developer options. Open its detail page and note the IP address and connection port. Open the monitor and Settings in split screen so the pairing code stays visible."))
+                    .setPositiveButton(tr("Einstellungen öffnen","Open settings"),(a,b)->wireless()).setNegativeButton(android.R.string.cancel,null).show();
+                if(i==2)form();
+                if(i==3)ui.directSetup();
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    EditText field(LinearLayout layout,String hint,int type){
+        EditText e=new EditText(ui);e.setSingleLine();e.setInputType(type);e.setHint(hint);layout.addView(e);return e;
+    }
+    void form(){
+        ScrollView scroll=new ScrollView(ui);LinearLayout box=new LinearLayout(ui);box.setOrientation(1);int pad=(int)(20*ui.getResources().getDisplayMetrics().density);box.setPadding(pad,0,pad,0);scroll.addView(box);
+        TextView help=new TextView(ui);help.setText(tr("Übernimm IP und Verbindungsport von der Hauptseite „Debugging über WLAN“. Tippe dort auf „Gerät über einen Kopplungscode koppeln“. Im neuen Fenster stehen Kopplungsport und Code. Mit „Koppeln“ erlaubst du dieser App, einmalig den Android-Akkubericht freizugeben.","Enter the IP and connection port from the Wireless debugging page. Tap Pair device with pairing code. Its dialog shows the pairing port and code. Pair authorizes this app to grant itself battery report access once."));box.addView(help);
+        EditText host=field(box,tr("IP-Adresse dieses Handys","This phone’s IP address"),InputType.TYPE_CLASS_TEXT);
+        EditText connection=field(box,tr("Verbindungsport (Hauptseite)","Connection port (main page)"),InputType.TYPE_CLASS_NUMBER);
+        EditText port=field(box,tr("Kopplungsport (Codefenster)","Pairing port (code dialog)"),InputType.TYPE_CLASS_NUMBER);
+        EditText code=field(box,tr("Sechsstelliger Code","Six-digit code"),InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        AlertDialog dialog=new AlertDialog.Builder(ui).setTitle(tr("Dieses Handy koppeln","Pair this phone")).setView(scroll).setPositiveButton(tr("Koppeln","Pair"),null).setNegativeButton(android.R.string.cancel,null).create();
+        dialog.setOnShowListener(ignore->dialog.getButton(-1).setOnClickListener(v->{
+            String ip=host.getText().toString().trim(),pin=code.getText().toString().trim();int cp,pp;
+            try{LocalPairing.localAddress(ip);}catch(Exception e){host.setError(tr("IP-Adresse dieses Handys verwenden","Use this phone’s own IP address"));return;}
+            try{cp=LocalPairing.port(connection.getText().toString());}catch(Exception e){connection.setError("1–65535");return;}
+            try{pp=LocalPairing.port(port.getText().toString());if(pp==cp)throw new IllegalArgumentException();}catch(Exception e){port.setError(tr("Port aus dem Codefenster verwenden","Use the port from the code dialog"));return;}
+            if(!pin.matches("[0-9]{6}")){code.setError(tr("Sechs Ziffern eingeben","Enter six digits"));return;}
+            if(!pairing.compareAndSet(false,true))return;
+            dialog.dismiss();refresh();
+            new Thread(()->{
+                try(LocalPairing client=new LocalPairing()){client.authorize(app,ip,pp,cp,pin);}
+                catch(Exception|LinkageError ignored){}finally{pairing.set(false);}
+                ui.runOnUiThread(()->{if(!alive())return;refresh();
+                    if(Standby.hasDump(app))test();
+                    else message(tr("Keine Freigabe erhalten. Prüfe beide Ports, öffne einen neuen Kopplungscode und versuche es erneut. Bei Gerätesperren kannst du den Computer-Weg versuchen.","Permission was not granted. Check both ports, open a fresh pairing code and retry. If your device restricts pairing, try the computer option."));
+                });
+            },"local-adb-setup").start();
+        }));dialog.show();
+    }
+}
