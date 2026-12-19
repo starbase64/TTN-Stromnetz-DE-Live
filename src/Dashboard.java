@@ -1,6 +1,7 @@
 package de.ttn.akkumonitor;
 
 import de.ttn.ui.AppInfo;
+import de.ttn.ui.SystemFrame;
 import rikka.shizuku.Shizuku;
 import android.app.*;
 import android.app.job.*;
@@ -32,7 +33,7 @@ public class Dashboard extends Activity {
         super.onCreate(b);getSystemService(NotificationManager.class).cancel(Updated.NOTICE);accessSetup=new AccessSetup(this);
         if(b!=null){csvStart=b.getLong("csvStart");csvEnd=b.getLong("csvEnd");}
         de=getResources().getConfiguration().getLocales().get(0).getLanguage().equals("de");
-        getWindow().setStatusBarColor(0xff08121c);getWindow().setNavigationBarColor(0xff101f2c);
+        
         if(Build.VERSION.SDK_INT>=35)getWindow().setDecorFitsSystemWindows(false);
         Shizuku.addRequestPermissionResultListener(standbyPermission);
         log=new Sampler.Log(this);web=new WebView(this);web.setBackgroundColor(0xff08121c);android.widget.FrameLayout frame=new android.widget.FrameLayout(this);frame.setBackgroundColor(0xff08121c);frame.addView(web);setContentView(frame);
@@ -40,6 +41,7 @@ public class Dashboard extends Activity {
             android.graphics.Insets bars=in.getInsets(WindowInsetsTypes.bars());
             v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return in;
         });
+        SystemFrame.install(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setSupportZoom(false);web.getSettings().setBuiltInZoomControls(false);web.getSettings().setDisplayZoomControls(false);
         web.setWebViewClient(new WebViewClient(){
