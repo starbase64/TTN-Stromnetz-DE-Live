@@ -22,7 +22,7 @@ jobs:
         run: |
           gh release download v1.10 -p TTN-Stromnetz-DE-Live-1.10.apk -O previous.apk
           echo 'ad0c6274cd0ab968f233b177fababcd2e048879f18a58b33c7f62e238cbe4720  previous.apk' | sha256sum -c
-          unzip -o previous.apk 'assets/*'
+          unzip -o previous.apk 'assets/*.html'
           python3 strom-gas/patch.py
           curl -fsSL --retry 3 https://starbase64.github.io/TTN-Stromnetz-Live-HA/daten.json -o storage-snapshot.json
           test "$(wc -c < storage-snapshot.json)" -le 8000000
