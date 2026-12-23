@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.39 · 2026-12-23
+
+Kompaktere Dashboard-Dateien für die Weltkarte. Bestehende Updatewege und Quellenangaben bleiben erhalten.
+
+Optimized world map dashboard files with unchanged update paths and attribution.
+
+versionCode: 40
+
 ## v1.38 · 2026-12-21
 
 Mehr Platz für die Weltkarte mit separater Bedienung. Schließen bleibt beim Scrollen im Infobereich oben. Meer zeigt automatisch HYCOM-Strömung, Temperatur und ECMWF-Wellenhöhe.
