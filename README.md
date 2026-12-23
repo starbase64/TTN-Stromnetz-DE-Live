@@ -1,58 +1,49 @@
-# TTN Stromnetz DE Live
+# TTN AkkuMonitor
 
 [TTN-Stromnetz-DE-Live-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.38/TTN-Stromnetz-DE-Live-1.38.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
-[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.5/TTN-Stromnetz-DE-Live-1.5.apk) · Version 1.5 · Signed release / Signierte Version
+[Android APK · Version 1.19](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.19/TTN-AkkuMonitor-1.19.apk)
 
-An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
+Eigenständige Android-App für Live-Akkudaten, Gerätehardware und lokale Lade- und Entladekurven im Stil von TTN Stromnetz. Android 8 oder neuer. Deutsche Oberfläche bei deutscher Systemsprache, sonst Englisch. Keine Werbung und keine In-App-Käufe.
 
-## Prices and exports
+Strom und Leistung zeigen den Nettofluss am Akku. Android entscheidet, welche Messwerte verfügbar sind. Der Verlauf speichert 366 Tage lokal. Bei geöffneter App wird alle zehn Sekunden gespeichert. Im Hintergrund plant Android periodische Stichproben, die sich im Energiesparmodus verschieben können. Die Diagramme und die 24-Stunden-Statistik verwenden Minutenmittel. Kamera- und Sensorinformationen kommen aus öffentlichen Android-Schnittstellen. Nur die manuelle Updateprüfung benötigt Internet.
 
-Open **Prices** to explore the DE-LU day-ahead wholesale price in euro cents per kWh. Zoom from 1× to 8× and use the arrows to move through the day. Tap the first and last quarter-hour to select an interval. The summary includes both slots and shows their mean, minimum and maximum. Missing slots are flagged and excluded from the statistics. Export the selection to CSV (UTC interval boundaries) or PNG (Berlin time) using Android’s file picker. Choose a runtime from one to four hours to find the cheapest continuous upcoming window in the available prices.
+## Fehlerberichte / Bug reports
 
-The dashboard also shows generation, demand, frequency, forecasts, weather warnings and storage. Tap a neighbouring country on the flow or trade map for the meaning of its value. Charts distinguish readings, estimates, forecasts and day-ahead prices. Official warning text and geographical names may appear in their original language.
+Der dritte Reiter integriert die lokale Berichtsauswertung von TTN AkkuCheck 1.9. ZIP- oder batterystats-Textdateien öffnen oder über Android teilen. Android 10+ speichert geteilte Originale zusätzlich in Downloads. Bereits dort gespeicherte Dateien können erneut importiert werden. Versionscode und Versionsname stammen aus `version.json`.
 
-## Deutsch
+## Widgets
 
-Eigenständiges Android-Dashboard für das deutsche Stromnetz. Die Grundidee stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von **StromLive DE**. Für die Android-App haben wir auf diesem Dashboard-Konzept aufgebaut und die unten aufgeführten vorhandenen Datenquellen, Schnittstellen und Kartendaten verwendet.
+Zehn kompakte Widgets und eine horizontal und vertikal skalierbare Übersicht. Unter Widgets in der App können Livewerte bei aktivem Display eingeschaltet und der Android-Nutzungszugriff für die Displayzeit geöffnet werden. Ohne Livebetrieb aktualisiert Android die Widgets periodisch. Beim Laden wird die Zeit bis 100 %, beim Entladen die geschätzte Restlaufzeit angezeigt. Laufzeit beginnt beim beobachteten Abziehen. Bei verspäteter Erkennung steht ≈. Während des Ladens bleiben die Zeiten des letzten Entladeabschnitts sichtbar. Fehlende Werte werden als — angezeigt.
 
-Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen verschiebst du den Ausschnitt. Tippe die erste und die letzte gewünschte Viertelstunde an. Beide zählen mit. Die App zeigt Durchschnitt, Minimum und Maximum an und kennzeichnet Lücken. CSV und PNG speichern die Auswahl über den Android-Dateidialog. Mit 1 bis 4 Stunden suchst du das günstigste zusammenhängende Zeitfenster. Börsenpreise verstehen sich ohne Netzentgelte und Steuern. Die App verwendet bei deutscher Gerätesprache Deutsch, sonst Englisch. Alle angezeigten Uhrzeiten gelten für Berlin.
+Das flexible Widget zeigt zusätzlich die Akkutemperatur. Links öffnet es die App, rechts schaltet es die hintere Taschenlampe um. Ohne verwertbare Android-Nutzungsereignisse wird bei Livebetrieb mindestens die beobachtete Displayzeit (≥) angezeigt.
 
-## Sources / Quellen
+Version 1.4 berücksichtigt den Strom-Messbereich des SM-S928B mit Build CP2A.260605.016. Der Rohwert und die verwendete Einheit stehen in den Akkudetails. Die Anpassung gilt für neue Messungen.
 
-| Source | Contribution / Verwendung |
-| --- | --- |
-| [StromLive DE](https://stromnetz-live.de/) · [live endpoint](https://stromnetz-live.de/api/live) · [model information](https://stromnetz-live.de/info) | Original dashboard concept, additional forecasts, control areas, pumped-storage estimates, gas data and the 2026 household-price model / Dashboard-Grundidee, Prognosen, Regelzonen, Speicher und Preismodell. |
-| [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Direct requests for generation, load, frequency, day-ahead prices, physical cross-border flows and commercial exchanges / direkter Abruf der Strommarktdaten. Values are grouped and units converted in the app. |
-| [Bundesnetzagentur – SMARD](https://www.smard.de/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Electricity market data credited in the underlying project / im Ausgangsprojekt genannte Strommarktdaten. The app does not directly query SMARD. |
-| [Deutscher Wetterdienst](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Official weather alerts / amtliche Wetterwarnungen. |
-| [GIE](https://www.gie.eu/) and [ENTSOG](https://www.entsog.eu/) | Upstream gas infrastructure data supplied via StromLive DE / Gasdaten über StromLive DE. |
-| [isellsoap/deutschlandGeoJSON](https://github.com/isellsoap/deutschlandGeoJSON) · DIVA-GIS | Simplified state boundaries / vereinfachte Ländergrenzen. |
-| [Electricity Maps](https://www.electricitymaps.com/) | Design reference for distinguishing data types and explaining flows / Anregung zur Datenkennzeichnung. No API connection. |
+Version 1.5 startet den Live-Dienst bei platzierten Widgets automatisch. Bei aktivem Display erfolgt alle fünf Sekunden eine Messung; die flexible Übersicht zeigt die Messzeit mit Sekunden. Ein ausdrücklich deaktivierter Livebetrieb bleibt deaktiviert.
 
-## Europe / Europa
+Version 1.6: Im Reiter Verlauf können die einzelnen Messpunkte für 24 Stunden, 7 Tage, 30 Tage oder den gesamten gespeicherten Verlauf (366 Tage) als CSV exportiert werden. Zeitstempel in UTC. Spannung und berechnete Nettoleistung sind für neue Messungen verfügbar. Die Kurzzeitdiagramme zeigen weiterhin bis zu sieben Tage.
 
-Switch between Germany and Europe at the top. The app remembers your choice. The Europe map covers 28 selected countries and fetches Energy-Charts data directly on the phone as you use the view. Tap a country for details. Coverage counts indicate how many countries contribute to each total. Continental grid frequency is measured in Germany.
+Version 1.7: Verlaufsvorschauen zeigen 30 Minuten. Antippen öffnet die Querformatansicht für 24 Stunden, Monat, drei Monate, Jahr oder einen Kalendertag. Zwei-Finger-Zoom und Zoomtasten verändern den Zeitraum. Die Messlinie zeigt den zeitlich nächsten Originalmesspunkt des gewählten Modus.
 
-Oben zwischen Deutschland und Europa wechseln. Die Europaansicht lädt 28 ausgewählte Länder schrittweise direkt auf dem Handy und merkt sich die Auswahl. Länder antippen für Strommix, Last und zonale Preise. Die Gesamtwerte nennen die jeweils enthaltene Länderzahl. Grundlage ist die Europaansicht des Stromnetz-Home-Assistant-Dashboards 4.1 mit vereinfachten Ländergrenzen von [Natural Earth](https://www.naturalearthdata.com/). Stromdaten stammen von [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/).
+Version 1.8: Zeitzoom mit feststehenden Achsen und stabiler Werteskala.
 
-## News / Nachrichten
+Version 1.9: Im vergrößerten Diagramm verschiebt horizontales Wischen das Zeitfenster. Antippen setzt die Messlinie, Ziehen direkt auf der Linie bewegt den Cursor.
 
-Open News from Germany or Europe. The app checks six German RSS feeds hourly while the news view is active. Search and filter articles about the grid, solar, plug-in solar, storage, energy markets and policy. English devices translate visible headlines locally with Google ML Kit after the model downloads. German devices show original titles. Links always open the publisher's article in the browser.
+## Ereignis-Log
 
-Der Nachrichtenbereich entspricht dem Home-Assistant-Dashboard 4.2. Er lädt die RSS-Feeds auf dem Handy, speichert gelesene Feeddaten für Ausfälle und zeigt zu jeder Meldung die Quelle. Die deutsche Ansicht zeigt Originaltitel, die englische übersetzt Überschriften auf dem Gerät.
+Lokales App-Protokoll mit Originaleinträgen und separater Einordnung. Automatische Stichproben während der Nutzung und bei Android-Hintergrundjobs. Eine manuell gestartete Diagnose nutzt einen Vordergrunddienst mit Benachrichtigung für Anschluss-, Display- und Energiesparereignisse. Gleichartige Messungen werden höchstens alle 30 Sekunden gespeichert. Aufbewahrung 366 Tage. Das CSV enthält die Felder sowie den unveränderten JSON-Eintrag. USB-Busspannung und Hardware-Unterspannung werden aus diesen Messwerten nicht bestimmt.
 
-Sources / Quellen: [pv magazine](https://www.pv-magazine.de/), [Solarserver](https://www.solarserver.de/), [Balkon.Solar](https://balkon.solar/), [Erneuerbare Energien](https://www.erneuerbareenergien.de/), [Bundesnetzagentur](https://www.bundesnetzagentur.de/) (press releases and Große Beschlusskammer).
+Version 1.11 behebt den Widget-Button der Übersicht und zeigt für von Android gemeldete USB-Host-Geräte den deklarierten Maximalstrom pro Konfiguration an.
 
-## Weather and GitHub updates / Wetter und GitHub-Updates
+Version 1.12 prüft veröffentlichte AkkuMonitor-Releases mit APK, liest den Versionscode aus dem jeweiligen Tag und zeigt installierte und verfügbare Version an.
 
-The weather map is based on the Home Assistant dashboard 4.4. It shows model forecasts from [Open-Meteo](https://open-meteo.com/) for 84 reference locations, including clouds, precipitation, wind and solar irradiance. Tap a country or city for the 24-hour outlook. Weather data is rounded and visualised under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Country outlines are based on Natural Earth.
+Version 1.13: Die Verbrauchswache im Ereignis-Log wertet mindestens 30 Minuten im Akkubetrieb aus. Warnung ab 10 Prozentpunkten pro Stunde bzw. 4 bei ausgeschaltetem Display in allen Stichproben, mindestens 2 Punkte Verlust. App-Nutzungsereignisse sind optional und werden bei einer Warnung lokal protokolliert.
 
-Der Wettertab lädt Open-Meteo direkt auf dem Gerät. Die App prüft beim Öffnen höchstens einmal täglich nach erfolgreicher Prüfung das neueste stabile GitHub-Release. „Updates“ startet die Prüfung jederzeit. Bei einer neueren Version öffnet „APK herunterladen“ den offiziellen GitHub-Download. Anschließend die heruntergeladene Datei öffnen und die Installation in Android bestätigen.
+Version 1.14 zeigt den direkten APK-Download als Schaltfläche und Dateilink im Inhalt des Updatefensters.
 
-Version 1.4 starts the persistent signing identity. Uninstall earlier test builds once before installing 1.4. Future releases use the same signing identity for in-place updates. Release builds on main require the ANDROID_RELEASE_SIGNING repository secret.
+Version 1.15: Das unveränderte Ereignisprotokoll hat einen eigenen Scrollbereich. Beim Lesen älterer Zeilen bleibt der Ausschnitt stabil.
 
-Pinch the weather map to zoom up to 6×. Drag with one finger while zoomed. / Wetterkarte mit zwei Fingern bis auf 6× vergrößern und mit einem Finger verschieben.
+Version 1.18 zeigt in den Akkudetails die aktuelle Akkuspannung (V), den Netto-Akkustrom (A) und die daraus berechnete Leistung (W). Bei externer Versorgung werden verfügbare Android-Maximalangaben separat angezeigt.
 
-
-[TTN Akku Monitor](https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-monitor)
+Version 1.19: Strom, Akkustand, Temperatur, Spannung und Nettoleistung sind in Vorschau und Detailgrafik kombinierbar. Mehrere Kurven werden relativ zu ihren eigenen Wertebereichen dargestellt.
