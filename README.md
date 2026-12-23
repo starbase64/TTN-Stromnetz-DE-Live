@@ -2,8 +2,6 @@
 
 [TTN-Stromnetz-DE-Live-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.38/TTN-Stromnetz-DE-Live-1.38.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
-[Download Android APK / Android-APK herunterladen](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.5/TTN-Stromnetz-DE-Live-1.5.apk) · Version 1.5 · Signed release / Signierte Version
-
 An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
 ## Prices and exports
@@ -53,6 +51,5 @@ Der Wettertab lädt Open-Meteo direkt auf dem Gerät. Die App prüft beim Öffne
 Version 1.4 starts the persistent signing identity. Uninstall earlier test builds once before installing 1.4. Future releases use the same signing identity for in-place updates. Release builds on main require the ANDROID_RELEASE_SIGNING repository secret.
 
 Pinch the weather map to zoom up to 6×. Drag with one finger while zoomed. / Wetterkarte mit zwei Fingern bis auf 6× vergrößern und mit einem Finger verschieben.
-
 
 [TTN Akku Monitor](https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-monitor)
