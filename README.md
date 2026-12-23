@@ -1,8 +1,8 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.38/TTN-Stromnetz-DE-Live-1.38.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.40.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.40/TTN-Stromnetz-DE-Live-1.40.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
-An independent Android dashboard for the German electricity grid, inspired by **StromLive DE**, the energy dashboard developed by **Mikhail Solovev from Chemnitz**. We built this Android app using the existing dashboard concept, public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
+An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
 ## Prices and exports
 
@@ -12,7 +12,7 @@ The dashboard also shows generation, demand, frequency, forecasts, weather warni
 
 ## Deutsch
 
-Eigenständiges Android-Dashboard für das deutsche Stromnetz. Die Grundidee stammt von **Mikhail Solovev aus Chemnitz**, dem Entwickler von **StromLive DE**. Für die Android-App haben wir auf diesem Dashboard-Konzept aufgebaut und die unten aufgeführten vorhandenen Datenquellen, Schnittstellen und Kartendaten verwendet.
+Eigenständiges Android-Dashboard für das deutsche Stromnetz. Die App verwendet die unten aufgeführten Datenquellen, Schnittstellen und Kartendaten.
 
 Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen verschiebst du den Ausschnitt. Tippe die erste und die letzte gewünschte Viertelstunde an. Beide zählen mit. Die App zeigt Durchschnitt, Minimum und Maximum an und kennzeichnet Lücken. CSV und PNG speichern die Auswahl über den Android-Dateidialog. Mit 1 bis 4 Stunden suchst du das günstigste zusammenhängende Zeitfenster. Börsenpreise verstehen sich ohne Netzentgelte und Steuern. Die App verwendet bei deutscher Gerätesprache Deutsch, sonst Englisch. Alle angezeigten Uhrzeiten gelten für Berlin.
 
@@ -20,7 +20,7 @@ Unter **Preise** lässt sich die Kurve bis auf 8× vergrößern. Mit den Pfeilen
 
 | Source | Contribution / Verwendung |
 | --- | --- |
-| [StromLive DE](https://stromnetz-live.de/) · [live endpoint](https://stromnetz-live.de/api/live) · [model information](https://stromnetz-live.de/info) | Original dashboard concept, additional forecasts, control areas, pumped-storage estimates, gas data and the 2026 household-price model / Dashboard-Grundidee, Prognosen, Regelzonen, Speicher und Preismodell. |
+| [StromLive DE](https://stromnetz-live.de/) · [live endpoint](https://stromnetz-live.de/api/live) · [model information](https://stromnetz-live.de/info) | Additional forecasts, control areas, pumped-storage estimates, gas data and the 2026 household-price model / Prognosen, Regelzonen, Speicher und Preismodell. |
 | [Fraunhofer ISE Energy-Charts](https://www.energy-charts.info/) · [API](https://api.energy-charts.info/) | Direct requests for generation, load, frequency, day-ahead prices, physical cross-border flows and commercial exchanges / direkter Abruf der Strommarktdaten. Values are grouped and units converted in the app. |
 | [Bundesnetzagentur – SMARD](https://www.smard.de/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Electricity market data credited in the underlying project / im Ausgangsprojekt genannte Strommarktdaten. The app does not directly query SMARD. |
 | [Deutscher Wetterdienst](https://www.dwd.de/DWD/warnungen/warnapp/json/warnings.json) | Official weather alerts / amtliche Wetterwarnungen. |

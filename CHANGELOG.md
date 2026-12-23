@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.40 · 2026-12-23
+
+Quellenhinweise in beiden Sprachen aktualisiert. Datenquellen und Lizenzangaben bleiben erhalten.
+
+Updated credits in both languages. Data sources and license notices retained.
+
+versionCode: 41
+
 ## v1.39 · 2026-12-23
 
 Kompaktere Dashboard-Dateien für die Weltkarte. Bestehende Updatewege und Quellenangaben bleiben erhalten.
