@@ -1,0 +1,72 @@
+name: Verify and publish existing releases
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/distribution.yml"]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name='TTN-Stromnetz-DE-Live'
+          latest='v1.38'
+          manifest={'v1.38': [{}, {'TTN-Stromnetz-DE-Live-1.38.apk': 'sha256:3cbef020ccc3c24daf6b514d0a439da8674efaa9eac262659ff97cb197e2a462'}], 'v1.37': [{}, {'TTN-Stromnetz-DE-Live-1.37.apk': 'sha256:476e678b6020eb9b488e5cb4b651b8e54c20603d0c7191ac618c980939f80914'}], 'v1.36': [{}, {'TTN-Stromnetz-DE-Live-1.36.apk': 'sha256:0c01678f876c8d2bd11a4755e68b4e2b91c6db88e51b16c81c73b57aebcd011f'}], 'v1.35': [{}, {'TTN-Stromnetz-DE-Live-1.35.apk': 'sha256:2eda02c1d846eb0faa9617f3d97b43ca86f69c6851765aaec14335f628b8ba43'}], 'v1.34': [{}, {'TTN-Stromnetz-DE-Live-1.34.apk': 'sha256:73466de859d0696370bfde690dd7e9400ab3a812ff47eeec0592012ed10a0a81'}], 'v1.33': [{}, {'TTN-Stromnetz-DE-Live-1.33.apk': 'sha256:dc1be45c02cf938b1a71b29f15a4322704ffca3ab3a8dd6d67160adcafd82415'}], 'v1.32': [{}, {'TTN-Stromnetz-DE-Live-1.32.apk': 'sha256:36fd69fa8adc9c012e28cbe59a5452adc7767a5f687c47516975bf51f524054c'}], 'v1.31': [{}, {'TTN-Stromnetz-DE-Live-1.31.apk': 'sha256:78ca123f099cf305c9ebcf4f1c9b95a30237b40c5db1db7ea6b84cda620a5940'}], 'v1.30': [{}, {'TTN-Stromnetz-DE-Live-1.30.apk': 'sha256:b112629124dcda78ea2e44405d15871b7399c530d8d27836dbe298fead9db77e'}], 'v1.29': [{}, {'TTN-Stromnetz-DE-Live-1.29.apk': 'sha256:50874442ba17c37d472c6442ead6601bddf8985a8577349e13f229aafbc3860b'}], 'v1.28': [{}, {'TTN-Stromnetz-DE-Live-1.28.apk': 'sha256:13c4394d8c605bf739c33930edc69e1081ef7d80b15bebd1b8556248643d0658'}], 'v1.27': [{}, {'TTN-Stromnetz-DE-Live-1.27.apk': 'sha256:925d8e42efd195397590bd7aa81041d11760ee2ce6114401f33e4c15b7090e7d'}], 'v1.26': [{}, {'TTN-Stromnetz-DE-Live-1.26.apk': 'sha256:935c3d6e1ac74a6194df3251ebde43b40c3112f7f4e4d542eb8257465d7c8bf7'}], 'v1.25': [{}, {'TTN-Stromnetz-DE-Live-1.25.apk': 'sha256:8670df27eb7ef4d02ceff38ee727f0893f97d967ede1c29be57ccadd27b48c03'}], 'v1.24': [{}, {'TTN-Stromnetz-DE-Live-1.24.apk': 'sha256:b801b4290bea32fd326fba5a70578693bf4d65c50333121c8cc7f9797abf3d97'}], 'v1.23': [{}, {'TTN-Stromnetz-DE-Live-1.23.apk': 'sha256:e59aba3ba696834ba87b9f761f33c54f7a35c3d580c3f48b96ae763a17b0597a'}], 'v1.22': [{}, {'TTN-Stromnetz-DE-Live-1.22.apk': 'sha256:d8e252b482d97f6a1c7450233bfcdbb91d6af1491e1b54300f44ab092c4c98f0'}], 'v1.21': [{}, {'TTN-Stromnetz-DE-Live-1.21.apk': 'sha256:9d934344b1f83f9636d995a7c79d03769afaa6a9ac5686f38e98e5b44fa0f25b'}], 'v1.20': [{}, {'TTN-Stromnetz-DE-Live-1.20.apk': 'sha256:4ebdd20908e419e3cfd88f79a72a4ff9c72b6e0a9a98f39d2ffb36b2cb10f10d'}], 'v1.19': [{}, {'TTN-Stromnetz-DE-Live-1.19.apk': 'sha256:8e7ca404c7e01cc5d7c2661ffe25f825c9f317eaa9160e00f0f01c16f2cf9369'}], 'v1.18': [{}, {'TTN-Stromnetz-DE-Live-1.18.apk': 'sha256:df5fc6cf51ebcadba82c06a3c8a80f7ae2f459026f94b419eed1f2a844d3bf2f'}], 'v1.17': [{}, {'TTN-Stromnetz-DE-Live-1.17.apk': 'sha256:ff8c20f0d4369c9f859c71b70897af24b58d91c021fc7b6e15fad287fbe465c5'}], 'v1.16': [{}, {'TTN-Stromnetz-DE-Live-1.16.apk': 'sha256:b87367eccc00d071dda16090eb26ec3e50266833e24bdde59139f0f077d13c09'}], 'v1.15': [{}, {'TTN-Stromnetz-DE-Live-1.15.apk': 'sha256:ae95992e4a996b2f818f7a2f5c44c06ec6cd26d6ac7287949bf86fa2f940d5f1'}], 'v1.14': [{}, {'TTN-Stromnetz-DE-Live-1.14.apk': 'sha256:0dedc072056c2d2b70595d2a70c06fff1c921c879247141985fd5a3bcead1e5f'}], 'akku-v1.38': [{'version.json': '{"name":"1.38","code":39}\n'}, {'TTN-AkkuMonitor-1.38.apk': 'sha256:2672a3759c944c0a2e12305101e52975882d745580bcc9f633fbca19294193e3'}], 'akku-v1.37': [{'version.json': '{"name":"1.37","code":38}\n'}, {'TTN-AkkuMonitor-1.37.apk': 'sha256:a5e812383ef09bd2c97937ace8d233ee92286b84094f89f5f2a61deb0c5afa56'}], 'akku-v1.36': [{'version.json': '{"code":37,"name":"1.36"}\n'}, {'TTN-AkkuMonitor-1.36.apk': 'sha256:c74fcbfc7244f7e57520821e05d5798ed5e084d8aa012e0ef5fac2f8dd3243a1'}], 'akku-v1.35': [{'version.json': '{"code":36,"name":"1.35"}\n'}, {'TTN-AkkuMonitor-1.35.apk': 'sha256:18e1f6a37bd2a91bd381c615f75503dcab3cd7e1c4cf624fef7512ec1a9d0aee'}], 'akku-v1.34': [{'version.json': '{"code":35,"name":"1.34"}\n'}, {'TTN-AkkuMonitor-1.34.apk': 'sha256:0cd92b48655b0c96c6227eb3324970d185aa3771d1a0c855b70796f386f4a269'}], 'v1.13': [{}, {'TTN-Stromnetz-DE-Live-1.13.apk': 'sha256:d9d72b7f40daeaf0b9fbe937f458000e1d58fb8d3071711bda1134f821627074'}], 'v1.12': [{}, {'TTN-Stromnetz-DE-Live-1.12.apk': 'sha256:664320394310e74e9e88f1e29ab252fbf844dba49ef09d8961d6b0c90bf717c4'}], 'v1.11': [{}, {'TTN-Stromnetz-DE-Live-1.11.apk': 'sha256:bb8ad719cb46c773b4a48cdcc9de8390e37df6882d38cbdf35b6765861236f3a'}], 'v1.10': [{}, {'TTN-Stromnetz-DE-Live-1.10.apk': 'sha256:ad0c6274cd0ab968f233b177fababcd2e048879f18a58b33c7f62e238cbe4720'}], 'v1.9': [{}, {'TTN-Stromnetz-DE-Live-1.9.apk': 'sha256:939db1c8b6f758ae404805765571e1ecdd761a820597a35594976b3978b59ca8'}], 'v1.8': [{}, {'TTN-Stromnetz-DE-Live-1.8.apk': 'sha256:f3764a26ef095a2797b3e27465c01691b3ed72ceba205fbb9f53b2329d7a434f'}], 'akku-v1.33': [{'version.json': '{"code":34,"name":"1.33"}\n'}, {'TTN-AkkuMonitor-1.33.apk': 'sha256:b67751b2495d4e73ad9892f2091fd6b3a70a0a1747f9aace652c4a06b87208f1'}], 'akku-v1.32': [{'version.json': '{"code":32,"name":"1.31"}'}, {'TTN-AkkuMonitor-1.32.apk': 'sha256:1b42422387ed7f0fbf3089ebcd024fa636b51a0567884b00c1b69835feed2e1a'}], 'akku-v1.31': [{'version.json': '{"code":32,"name":"1.31"}'}, {'TTN-AkkuMonitor-1.31.apk': 'sha256:f0b356d5243dbfe7ca68b2e5af15eb2b8ab3eaad65f10cdf20487eea68348e39'}], 'akku-v1.28': [{'version.json': '{"code":29,"name":"1.28"}\n'}, {'TTN-AkkuMonitor-1.28.apk': 'sha256:14458e6459b8346b7bd341aca310e5ab8f4cf6a922b251306327e4f9a84e29b1'}], 'akku-v1.27': [{'version.json': '{"code":28,"name":"1.27"}\n'}, {'TTN-AkkuMonitor-1.27.apk': 'sha256:bcd76f3fe27b68aa9674f9c30d8f523d817ed656e36422cc38f701a7c2fbb375'}], 'akku-v1.26': [{'version.json': '{"code":27,"name":"1.26"}\n'}, {'TTN-AkkuMonitor-1.26.apk': 'sha256:b89d0e433a402fff031d7c2ad1cce89f5ad9574d34fdcb1a3ec066c45b9eed5a'}], 'akku-v1.25': [{'version.json': '{"code":26,"name":"1.25"}\n'}, {'TTN-AkkuMonitor-1.25.apk': 'sha256:843de916277409348931e1811494f5ab1233a798054c94092b80de2b41576f65'}], 'akku-v1.24': [{'version.json': '{"code":25,"name":"1.24"}\n'}, {'TTN-AkkuMonitor-1.24.apk': 'sha256:f75447c39ff286958fdb027942a057498a654e67d9d3f9de8ee92fd47388030f'}], 'akku-v1.23': [{'version.json': '{"code":24,"name":"1.23"}\n'}, {'TTN-AkkuMonitor-1.23.apk': 'sha256:f1b7652859fed8aab0b2f5577a83764eb25db2bcb22756beada933e3955f91f9'}], 'akku-v1.22': [{'version.json': '{"code":23,"name":"1.22"}\n'}, {'TTN-AkkuMonitor-1.22.apk': 'sha256:53d4a41e563a9d3a8b51c9dd0870529ed0a86b0767e8cdce0692a892751d57f5'}], 'akku-v1.21': [{'version.json': '{"code":22,"name":"1.21"}\n'}, {'TTN-AkkuMonitor-1.21.apk': 'sha256:0bfd7b8c7849c432e3a70fc0ffa23ff404263fd596aa7836cb5dde5ea990e4dd'}], 'akku-v1.9': [{'version.json': '{"code":10,"name":"1.9"}\n'}, {'TTN-AkkuMonitor-1.9.apk': 'sha256:519fe9eb627f2b4bf346ff5bcb9491069cef43d11a4001edd110aeee62a5ed19'}], 'akku-v1.8': [{'version.json': '{"code":9,"name":"1.8"}\n'}, {'TTN-AkkuMonitor-1.8.apk': 'sha256:03c9fc8b5d581c0714739652333a92bf3e280a13d1cb7daf8ca733fe49ca8012'}], 'akku-v1.7': [{'version.json': '{"code":8,"name":"1.7"}\n'}, {'TTN-AkkuMonitor-1.7.apk': 'sha256:cc9877920dcc58244374f38c16851d12e4951c6f87231dd36154570d0d15d7d1'}], 'akku-v1.6': [{'version.json': '{"code":7,"name":"1.6"}\n'}, {'TTN-AkkuMonitor-1.6.apk': 'sha256:ba7fe67c5564f4128a1d1c8acb1480bc58bf505cc2d2eba3ad50302d770bb156'}], 'akku-v1.5': [{'version.json': '{"code":6,"name":"1.5"}\n'}, {'TTN-AkkuMonitor-1.5.apk': 'sha256:9618ec9df67b517d12a3df1edde4fda73ba1974ece40d2ad6defa9e19709b3e2'}], 'akku-v1.4': [{'version.json': '{"code":5,"name":"1.4"}\n'}, {'TTN-AkkuMonitor-1.4.apk': 'sha256:2601342ae6e06004d43a3e92a2331cd7a049e66817866fc99c7bdea1594b95b7'}], 'akku-v1.3': [{'version.json': '{"code":4,"name":"1.3"}\n'}, {'TTN-AkkuMonitor-1.3.apk': 'sha256:f8082ac5c6840c0f6805d67354f06c3afb4c2bd3e13a01ddcf541b47fe5c6021'}], 'akku-v1.2': [{'version.json': '{"code":3,"name":"1.2"}\n'}, {'TTN-AkkuMonitor-1.2.apk': 'sha256:156e7241558d3a4b9306223a4345b970f5d7e34f3ec6947da9582dd338cbfa3f'}], 'akku-v1.19': [{'version.json': '{"code":20,"name":"1.19"}\n'}, {'TTN-AkkuMonitor-1.19.apk': 'sha256:a6cce7d1fe19c054d7a163d630e3a345ae6e764de8d72cd4dd1b2ad6d5e246d4'}], 'akku-v1.18': [{'version.json': '{"code":19,"name":"1.18"}\n'}, {'TTN-AkkuMonitor-1.18.apk': 'sha256:6b72eb6de516846bdf0814a1b1b3f273e4acf733bba55b24414eefe95b3376fe'}], 'akku-v1.17': [{'version.json': '{"code":18,"name":"1.17"}\n'}, {'TTN-AkkuMonitor-1.17.apk': 'sha256:cbf590af16c1db6f00eabd8cb430505264498baa0e66ca984481825a2c99e457'}], 'akku-v1.16': [{'version.json': '{"code":17,"name":"1.16"}\n'}, {'TTN-AkkuMonitor-1.16.apk': 'sha256:5d8fe793a3fed71d8980ee3f6976481a06fd84635d2eb4de257afc304107cdfe'}], 'akku-v1.15': [{'version.json': '{"code":16,"name":"1.15"}\n'}, {'TTN-AkkuMonitor-1.15.apk': 'sha256:f7ca3e486a2321a1c9abffb35728a74984c31b4b35369e24dbee68dd37749c76'}], 'akku-v1.14': [{'version.json': '{"code":15,"name":"1.14"}\n'}, {'TTN-AkkuMonitor-1.14.apk': 'sha256:af724c3d5082e71c5e91d27d6280c2dcda402b160c296490f5df3c1dbc679a69'}], 'akku-v1.13': [{'version.json': '{"code":14,"name":"1.13"}\n'}, {'TTN-AkkuMonitor-1.13.apk': 'sha256:b1f43577f1c0d9f42799aad22873e2ee7a1337cd6fee071c68a3187a0ab4ddb4'}], 'akku-v1.12': [{'version.json': '{"code":13,"name":"1.12"}\n'}, {'TTN-AkkuMonitor-1.12.apk': 'sha256:5f6edc2f118240af0bb137e728174f9fe4b05a2e15f5bcfba254d6e8dceabf67'}], 'akku-v1.11': [{'version.json': '{"code":12,"name":"1.11"}\n'}, {'TTN-AkkuMonitor-1.11.apk': 'sha256:2e000d454be8d9a23b0523cdf117a458507f8d41e395f8917b921ff994a87241'}], 'akku-v1.10': [{'version.json': '{"code":11,"name":"1.10"}\n'}, {'TTN-AkkuMonitor-1.10.apk': 'sha256:7cb688e0bc7141708d59d55842bcb7e499fc62e8fa5cd14ba2d707f41b7418b9'}], 'akku-v1.1': [{'version.json': '{"code":2,"name":"1.1"}\n'}, {'TTN-AkkuMonitor-1.1.apk': 'sha256:bb45cb660712bdb8264b0369c522ee6f9096b3a7ec96dbf034adaf87e7e4fc87'}], 'akku-v1.0': [{'version.json': '{"code":1,"name":"1.0"}\n'}, {'TTN-AkkuMonitor-1.0.apk': 'sha256:03da1e89771d63667f2ddbe2298100fda12e1bafad17bad5652871a7722eef3e'}], 'v1.5': [{}, {'TTN-Stromnetz-DE-Live-1.5.apk': 'sha256:a67207018112172186341538fa3515a8f97497d4ff9503474cd99868a1c28474'}], 'v1.4': [{}, {'TTN-Stromnetz-DE-Live-1.4.apk': 'sha256:ba3d1bd0fe1be8d226535b7bc8e970394b8c06109d30565fe82d46d252f19409'}], 'v1.3': [{}, {'TTN-Stromnetz-DE-Live-1.3.apk': 'sha256:b769cb4da3348a66a050426026f6899adcda0037b7d5f7d6a379d0ab814ff0ca'}]}
+          import os,hashlib,subprocess,json,time,pathlib,tempfile
+          def call(*args,**kw):
+           return subprocess.check_output(args,**kw)
+          def api(path):
+           return json.loads(call('gh','api',path))
+          def git(*args):
+           return call('git',*args).decode().strip()
+          def releases(repo):
+           return api('repos/'+repo+'/releases?per_page=100')
+          dest=os.environ['GITHUB_REPOSITORY']
+          assert dest=='starbase64/'+name+'-Updates'
+          source='starbase64/'+name
+          items=[x for x in releases(source) if not x['draft']]
+          assert set(i['tag_name'] for i in items)==set(manifest)
+          seen={i['tag_name']:i for i in releases(dest)}
+          git('config','user.name','github-actions[bot]')
+          git('config','user.email','41898282+github-actions[bot]@users.noreply.github.com')
+          head=git('rev-parse','HEAD')
+          for x in reversed(items):
+           tag=x['tag_name']
+           paths,hashes=manifest[tag]
+           print(tag,flush=True)
+           assert {i['name']:i['digest'] for i in x['assets']}==hashes
+           if tag in seen:
+            assert {i['name']:i['digest'] for i in seen[tag]['assets']}==hashes
+            continue
+           commit=head
+           if paths:
+            git('read-tree',head)
+            for fn,contents in paths.items():
+             blob=call('git','hash-object','-w','--stdin',input=contents.encode()).decode().strip()
+             git('update-index','--add','--cacheinfo','100644',blob,fn)
+            commit=git('commit-tree',git('write-tree'),'-p',head,'-m','Update metadata '+tag)
+            git('read-tree',head)
+           with tempfile.TemporaryDirectory() as d:
+            files=[]
+            for a in x['assets']:
+             fn=a['name']
+             assert pathlib.Path(fn).name==fn and '#' not in fn
+             dst=pathlib.Path(d)/fn
+             call('curl','-fsSL','--retry','4','-o',str(dst),'https://github.com/'+source+'/releases/download/'+tag+'/'+fn)
+             with dst.open('rb') as f:assert 'sha256:'+hashlib.file_digest(f,'sha256').hexdigest()==hashes[fn]
+             files.append(str(dst))
+            git('push','origin',commit+':refs/tags/'+tag)
+            notes=pathlib.Path(d)/'notes.md'
+            notes.write_text(x['body'] or '')
+            call('gh','release','create',tag,'--verify-tag','--title',x['name'] or tag,'--notes-file',str(notes),'--latest='+str(tag==latest).lower(),*(['--prerelease'] if x['prerelease'] else []),*files)
+            time.sleep(2)
+          result=releases(dest)
+          assert len(result)==len(items)
+          for i in result:
+           assert manifest[i['tag_name']][1]=={a['name']:a['digest'] for a in i['assets']}
+          assert api('repos/'+dest+'/releases/latest')['tag_name']==latest
