@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.45 · 2026-12-24
+
+Energy-Charts-Direktabruf bei Datenlücken, SMARD für deutsche Grenzflüsse und verschlüsselte Diagnose unter Info. Den Code getrennt von der Datei sichern.
+
+Direct Energy-Charts fallback, SMARD for German cross-border flows and encrypted diagnostic export in Info. Save the code separately from the file.
+
+versionCode: 46
+
 ## v1.44 · 2026-12-24
 
 Die Erde startet mit Stromfluss. Neu sind das Sonnensystem mit Zeitraffer und Sondenbahnen, eine Katastrophenchronik mit aktuellen Meldungen und archivierte Tierwanderungen. Statistiken beginnen bei Kontinenten und zeigen für Deutschland je nach Thema Bundesländer, Kreise und Gemeinden.
