@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.43.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.43/TTN-Stromnetz-DE-Live-1.43.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.44.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.44/TTN-Stromnetz-DE-Live-1.44.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -73,3 +73,9 @@ The combined view displays earthquakes, volcanoes and plate boundaries. Time fil
 - Betriebszahlen 2025 für Deutschland nach bft (Straßentankstellen), Zentralverband des Deutschen Bäckerhandwerks (Handwerksbetriebe) und FFA (Spielstätten), für Österreich nach WKO (öffentliche Tankstellen und Kinos). Schweiz und optionale Länderabfragen zählen © OpenStreetMap-Mitwirkende, ODbL, über Overpass (amenity=fuel, shop=bakery, amenity=cinema). Je nach Erfassung sind Lücken und Mehrfachzählungen möglich. Stand der Tabellen 24.12.2026.
 - [Umweltbundesamt](https://luftdaten.umweltbundesamt.de/) und Messnetze der Länder. [Hamburg Traffic Lights](https://suche.transparenz.hamburg.de/dataset/traffic-lights-data-hamburg5), Freie und Hansestadt Hamburg, dl-de/by-2-0. [NDW](https://opendata.ndw.nu/planningsfeed_brugopeningen.xml.gz) liefert niederländische Brückenmeldungen. Zeitfenster können sich ändern. Keine Navigationshilfe.
 - Ozeane nach [Bongiovanni et al.](https://nora.nerc.ac.uk/id/eprint/530930/), Five Deeps, Fächerecholot. Seen nach Great Baikal Trail, FAO, IGKB, INRA und Environmental Fluid Mechanics 21 (2021), 305–316. Die Markierung ≈ bezeichnet eine ungefähre Lage.
+
+## Weltkarte 1.44
+
+[Quellen, Bearbeitungen und Lizenzen der Weltkarte](https://github.com/starbase64/TTN-Stromnetz-Live-HA#astronomie) · [Regionalstatistik](https://github.com/starbase64/TTN-Stromnetz-Live-HA#regionale-statistik) · [Tierwanderungen](https://github.com/starbase64/TTN-Stromnetz-Live-HA#tierwanderungen) · [Katastrophen](https://github.com/starbase64/TTN-Stromnetz-Live-HA#katastrophen). Keine Warn-App.
+
+[Stromflussquellen und Lizenzen](https://github.com/starbase64/TTN-Stromnetz-Live-HA#grid-437) · Brasilien zeigt archivierte Stundenmittel. Nicht freigegebene Direktabrufe wurden deaktiviert.

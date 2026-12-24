@@ -1,5 +1,17 @@
 # Änderungsprotokoll
 
+## v1.44 · 2026-12-24
+
+Die Erde startet mit Stromfluss. Neu sind das Sonnensystem mit Zeitraffer und Sondenbahnen, eine Katastrophenchronik mit aktuellen Meldungen und archivierte Tierwanderungen. Statistiken beginnen bei Kontinenten und zeigen für Deutschland je nach Thema Bundesländer, Kreise und Gemeinden.
+
+Earth opens with power flows. Explore the Solar System, spacecraft trajectories, disaster history, recent reports and archived animal tracks. Statistics start at continent level with regional detail for selected German indicators.
+
+Geprüfte Stromflussquellen, Lizenzhinweise und historische Stundenmittel für Brasilien. Ungeklärte Direktabrufe sind deaktiviert.
+
+Approved power feeds, source credits and archived hourly transfers for Brazil. Unverified direct feeds are disabled.
+
+versionCode: 45
+
 ## v1.43 · 2026-12-24
 
 Einbrennschutz mit langsamem 20-Minuten-Umlauf und sanfter Rückkehr beim Abschalten. Mehr Statistikwerte beim Zoomen, Vorrang für die Kartenmitte und vollständige Liste im Ausschnitt.
