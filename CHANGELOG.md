@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.42 · 2026-12-24
+
+Statistik mit Zoomstufen, Luftmessstationen, Ampeln Hamburg, Brückenmeldungen NL und Tiefenpunkte. Glattere Isobaren, weichere Windübergänge und korrigierte Schriftgröße im Stromfluss.
+
+Statistics with zoom levels, air monitors, Hamburg signals, Dutch bridge reports and deep points. Smoother pressure lines and wind transitions, corrected flow heading.
+
+versionCode: 43
+
 ## v1.41 · 2026-12-24
 
 Geologie und Gebirge mit animierten Beben, Vulkanen, tektonischen Grenzen, Verwerfungen, kombinierter Ansicht, Gipfelrangliste und Meldungen.
