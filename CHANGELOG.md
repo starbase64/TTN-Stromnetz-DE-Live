@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.46 · 2026-12-24
+
+„Erde und Mond“ und fünf weitere Planetensysteme mit auswählbaren Monden und schematischen Bahnen. Diagnose ohne Klartextansicht, Export nur verschlüsselt. Den Code getrennt sichern. Alte Frequenzwerte sind gekennzeichnet.
+
+Earth and Moon plus five more planetary systems with selectable moons and schematic orbits. Locked diagnostic view and encrypted export only. Keep the code separately. Stale frequency readings are flagged.
+
+versionCode: 47
+
 ## v1.45 · 2026-12-24
 
 Energy-Charts-Direktabruf bei Datenlücken, SMARD für deutsche Grenzflüsse und verschlüsselte Diagnose unter Info. Den Code getrennt von der Datei sichern.

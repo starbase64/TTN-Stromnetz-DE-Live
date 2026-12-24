@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.45.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.45/TTN-Stromnetz-DE-Live-1.45.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.46.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.46/TTN-Stromnetz-DE-Live-1.46.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -80,4 +80,4 @@ The combined view displays earthquakes, volcanoes and plate boundaries. Time fil
 
 [Stromflussquellen und Lizenzen](https://github.com/starbase64/TTN-Stromnetz-Live-HA#grid-437) · Brasilien zeigt archivierte Stundenmittel. Nicht freigegebene Direktabrufe wurden deaktiviert.
 
-[Diagnose und Exportformat](https://github.com/starbase64/TTN-Stromnetz-Live-HA#diagnose--4371) · Encrypted export uses TweetNaCl.js 1.0.3 (public domain).
+[Diagnose und Exportformat](https://github.com/starbase64/TTN-Stromnetz-Live-HA#diagnose--4380) · Encrypted export uses TweetNaCl.js 1.0.3 (public domain).
