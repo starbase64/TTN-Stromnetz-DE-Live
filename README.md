@@ -1,8 +1,8 @@
-# TTN Stromnetz DE Live
+# TTN WorldView
 
-[TTN-Stromnetz-DE-Live-1.49.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.49/TTN-Stromnetz-DE-Live-1.49.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.50.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.50/TTN-Stromnetz-DE-Live-1.50.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
-An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
+An interactive globe for energy, weather, infrastructure, nature and space. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
 ## Prices and exports
 

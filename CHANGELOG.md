@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.50 · 2026-12-24
+
+TTN WorldView · Ereignisjahre und Ortsauswahl im Katastrophenarchiv, Live-Ereignisse, 74 archivierte Tierpfade, 342 Seeeinträge und 15 farbige Seebodenmodelle. Bisherige Updatewege bleiben erhalten.
+
+TTN WorldView · Disaster years and locations, live events, 74 archived animal tracks, 342 lake entries and 15 lakebed relief maps. Existing update paths remain supported.
+
+versionCode: 51
+
 ## v1.49 · 2026-12-24
 
 Webcams auf der Weltkarte mit Zoomgruppen, Ortsauswahl und Führerstandsfahrten. Externe Bilder nur auf Anforderung. Die Quellen und Lizenzen stehen in der Info. Der Start mit dem rotierenden Stromnetz bleibt erhalten.
