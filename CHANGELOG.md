@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.51 · 2026-12-24
+
+TTN WorldView · Planetarium mit Standortwahl und Teleskop, 15 Querschnitte, Präsentation, zuschaltbare Bahnen und Gürtel. Tropische Wirbelstürme unter Katastrophen und Wind & Gewitter. Aktuelle Meldungen mit Zeitstempel und historische Zugbahnen zum Abspielen.
+
+TTN WorldView · Planetarium with selectable observers and telescope, 15 interior models, tour and orbital layers. Tropical cyclones in Disasters and Wind & storms. Time-stamped reports and historical track replay.
+
+versionCode: 52
+
 ## v1.50 · 2026-12-24
 
 TTN WorldView · Ereignisjahre und Ortsauswahl im Katastrophenarchiv, Live-Ereignisse, 74 archivierte Tierpfade, 342 Seeeinträge und 15 farbige Seebodenmodelle. Bisherige Updatewege bleiben erhalten.
