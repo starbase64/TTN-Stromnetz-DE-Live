@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.46.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.46/TTN-Stromnetz-DE-Live-1.46.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.47.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.47/TTN-Stromnetz-DE-Live-1.47.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -81,3 +81,9 @@ The combined view displays earthquakes, volcanoes and plate boundaries. Time fil
 [Stromflussquellen und Lizenzen](https://github.com/starbase64/TTN-Stromnetz-Live-HA#grid-437) · Brasilien zeigt archivierte Stundenmittel. Nicht freigegebene Direktabrufe wurden deaktiviert.
 
 [Diagnose und Exportformat](https://github.com/starbase64/TTN-Stromnetz-Live-HA#diagnose--4380) · Encrypted export uses TweetNaCl.js 1.0.3 (public domain).
+
+## European grid data · Europäische Stromdaten
+
+- [Elia Open Data](https://opendata.elia.be/pages/licence/) · [ODS160](https://opendata.elia.be/explore/dataset/ods160/) und [ODS057](https://opendata.elia.be/explore/dataset/ods057/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Physikalische Grenzflüsse (MW, abgeschlossene Viertelstunden, positiv aus Belgien). Frequenz im belgischen Netz, 10-Sekunden-Werte, letzter verfügbarer Messtag mit Publikationsverzug.
+- Source: Energinet ([www.energidataservice.dk](https://www.energidataservice.dk/tso-electricity/ElectricityProdex5MinRealtime)) · [Nutzungsbedingungen](https://www.energidataservice.dk/terms-and-conditions) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vorläufige Messwerte in MW je fünf Minuten. Positiv nach Dänemark. DK1 und DK2 für Schweden und Deutschland zeitgleich summiert. Bornholm bereits enthalten. Keine internen Flüsse über den Großen Belt.
+- [Volton Technology OÜ (2026), Estonia grid frequency](https://public-data.volton.energy/grid-frequency/) · Elering via Volton · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fünf-Minuten-Mittel im kontinentaleuropäischen Verbund, stündlich veröffentlicht. Bis sieben Tage Verlauf. Alle drei Quellen werden nach Messzeit gefiltert, formatiert und grafisch aufbereitet. Je Länderpaar gilt die neueste verfügbare Meldung.

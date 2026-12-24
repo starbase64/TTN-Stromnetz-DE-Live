@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.47 · 2026-12-24
+
+Physikalische Stromflüsse von Elia und Energinet. Im Frequenzdiagramm kann die Quelle gewählt werden. Volton zeigt estnische Fünf-Minuten-Mittel, Elia zeitversetzte belgische Messungen. Zeitstempel beachten.
+
+Physical exchanges from Elia and Energinet. The frequency chart adds a source selector, Estonian five-minute averages via Volton and delayed Belgian samples via Elia. Check measurement timestamps.
+
+versionCode: 48
+
 ## v1.46 · 2026-12-24
 
 „Erde und Mond“ und fünf weitere Planetensysteme mit auswählbaren Monden und schematischen Bahnen. Diagnose ohne Klartextansicht, Export nur verschlüsselt. Den Code getrennt sichern. Alte Frequenzwerte sind gekennzeichnet.
