@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.48 · 2026-12-24
+
+Mars bis Neptun · „Monde · Großansicht“ mit 19 Bildkarten, Zoom, Drehung und physikalischen Daten. Monde ohne Bildkarte zeigen ein beschriftetes Kugelmodell. Die Startansicht bleibt unverändert.
+
+Mars through Neptune · Moons close-up view with 19 image maps, zoom, rotation and physical parameters. Moons without maps use a labelled schematic globe. The default Earth view is unchanged.
+
+versionCode: 49
+
 ## v1.47 · 2026-12-24
 
 Physikalische Stromflüsse von Elia und Energinet. Im Frequenzdiagramm kann die Quelle gewählt werden. Volton zeigt estnische Fünf-Minuten-Mittel, Elia zeitversetzte belgische Messungen. Zeitstempel beachten.

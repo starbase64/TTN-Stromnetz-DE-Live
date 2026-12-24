@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.47.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.47/TTN-Stromnetz-DE-Live-1.47.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.48.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.48/TTN-Stromnetz-DE-Live-1.48.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -87,3 +87,11 @@ The combined view displays earthquakes, volcanoes and plate boundaries. Time fil
 - [Elia Open Data](https://opendata.elia.be/pages/licence/) · [ODS160](https://opendata.elia.be/explore/dataset/ods160/) und [ODS057](https://opendata.elia.be/explore/dataset/ods057/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Physikalische Grenzflüsse (MW, abgeschlossene Viertelstunden, positiv aus Belgien). Frequenz im belgischen Netz, 10-Sekunden-Werte, letzter verfügbarer Messtag mit Publikationsverzug.
 - Source: Energinet ([www.energidataservice.dk](https://www.energidataservice.dk/tso-electricity/ElectricityProdex5MinRealtime)) · [Nutzungsbedingungen](https://www.energidataservice.dk/terms-and-conditions) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Vorläufige Messwerte in MW je fünf Minuten. Positiv nach Dänemark. DK1 und DK2 für Schweden und Deutschland zeitgleich summiert. Bornholm bereits enthalten. Keine internen Flüsse über den Großen Belt.
 - [Volton Technology OÜ (2026), Estonia grid frequency](https://public-data.volton.energy/grid-frequency/) · Elering via Volton · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fünf-Minuten-Mittel im kontinentaleuropäischen Verbund, stündlich veröffentlicht. Bis sieben Tage Verlauf. Alle drei Quellen werden nach Messzeit gefiltert, formatiert und grafisch aufbereitet. Je Länderpaar gilt die neueste verfügbare Meldung.
+
+### Monde in Großansicht · Moon close-ups
+
+Unter Mars, Jupiter, Saturn, Uranus oder Neptun „Monde · Großansicht“ auswählen oder in der Systemansicht einen Mond antippen. Die Pfeile wechseln zum benachbarten Eintrag im Katalog. Alle Modelle verwenden eine Kugel und eine illustrative Drehgeschwindigkeit. Schwerkraft, Fluchtgeschwindigkeit und Dichte sind Näherungen aus GM und mittlerem Radius. Ohne Bildkarte zeigt die App ein Koordinatengitter. Fehlende Bildbereiche in den Mosaiken sind keine Aussagen über die Bodenfarbe.
+
+- Courtesy NASA/JPL-Caltech/USGS · Viking and Voyager image mosaics from JPL Solar System Simulator, resized to 1024 × 512. [Mars](https://maps.jpl.nasa.gov/tmaps/mars.html) · [Jupiter](https://maps.jpl.nasa.gov/tmaps/jupiter.html) · [Saturn](https://maps.jpl.nasa.gov/tmaps/saturn.html) · [Uranus](https://maps.jpl.nasa.gov/tmaps/uranus.html) · [Neptune](https://maps.jpl.nasa.gov/tmaps/neptune.html) · [JPL Image Use Policy](https://www.jpl.nasa.gov/jpl-image-use-policy/).
+- Titan · [PIA14908](https://science.nasa.gov/resource/map-of-titan-april-2011/) · NASA/JPL-Caltech/Space Science Institute · Cassini, cropped to map frame and resized.
+- [JPL satellite physical parameters](https://ssd.jpl.nasa.gov/sats/phys_par/) · [JPL mean orbital elements](https://ssd.jpl.nasa.gov/sats/elem/).
