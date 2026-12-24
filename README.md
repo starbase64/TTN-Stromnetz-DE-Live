@@ -1,6 +1,6 @@
 # TTN Stromnetz DE Live
 
-[TTN-Stromnetz-DE-Live-1.40.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.40/TTN-Stromnetz-DE-Live-1.40.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
+[TTN-Stromnetz-DE-Live-1.41.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/v1.41/TTN-Stromnetz-DE-Live-1.41.apk) · [TTN-AkkuMonitor-1.38.apk](https://github.com/starbase64/TTN-Stromnetz-DE-Live/releases/download/akku-v1.38/TTN-AkkuMonitor-1.38.apk) · [Änderungsprotokoll](CHANGELOG.md)
 
 An independent Android dashboard for the German electricity grid. We built this Android app using the public datasets, APIs and map geometry credited below. English is the default. Devices whose primary language is German use German. All times on screen refer to Berlin.
 
@@ -53,3 +53,14 @@ Version 1.4 starts the persistent signing identity. Uninstall earlier test build
 Pinch the weather map to zoom up to 6×. Drag with one finger while zoomed. / Wetterkarte mit zwei Fingern bis auf 6× vergrößern und mit einem Finger verschieben.
 
 [TTN Akku Monitor](https://github.com/starbase64/TTN-Stromnetz-DE-Live/tree/akku-monitor)
+
+## Geologie & Gebirge · Geology & mountains
+
+Die kombinierte Ansicht zeigt Beben, Vulkane und Plattengrenzen. Zeitfilter und Wiedergabe reichen bis 30 Tage zurück. Pulsierende Ringe veranschaulichen Ereignisse und simulieren keine Wellenausbreitung. Der Ticker nennt bis zu zwei starke Beben ab M 5 der letzten 24 Stunden und bis zu zwei gemeldete Eruptionen aus dem Wochenbericht. Daten können verzögert und regional unvollständig sein. Keine Warnanwendung.
+
+The combined view displays earthquakes, volcanoes and plate boundaries. Time filters and playback cover up to 30 days. Animated rings are symbolic. Reports are delayed and incomplete. This is not a warning service.
+
+- [USGS earthquake feeds](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) · [Smithsonian Global Volcanism Program, Volcanoes of the World](https://volcano.si.edu/) · [Smithsonian / USGS Weekly Volcanic Activity Report](https://volcano.si.edu/reports_weekly.cfm). Refresh at dashboard data builds. Activity reports cover selected volcanoes.
+- [Peter Bird (2003), PB2002 via fraxen](https://github.com/fraxen/tectonicplates) · [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Simplified segments with modeled relative velocities.
+- [GEM Global Active Faults Database](https://github.com/GEMScienceTools/gem-global-active-faults) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) · [reformatted fault data with selected fields](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/geo/faults.gz) under the same license.
+- Named summits with elevation © OpenStreetMap contributors via [Toposcope](https://github.com/Levan2002/toposcope), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Derived peak data under ODbL 1.0. [Download index](https://starbase64.github.io/TTN-Stromnetz-Live-HA/globe/geo/peaks.json) contains [latitude index, longitude index, count, first five points]. For counts above five, remaining points are at the same base URL under p/{latitude index}_{longitude index}.json. Points contain longitude, latitude, name, elevation in metres and optional German name. Above 8000 m only the 14 independent summits are included. Overview shows a selection, zoom in for detail.

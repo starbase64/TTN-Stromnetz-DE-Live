@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.41 · 2026-12-24
+
+Geologie und Gebirge mit animierten Beben, Vulkanen, tektonischen Grenzen, Verwerfungen, kombinierter Ansicht, Gipfelrangliste und Meldungen.
+
+Geology and mountains with animated earthquakes, volcanoes, plate boundaries, faults, combined map, visible peaks and headlines.
+
+versionCode: 42
+
 ## v1.40 · 2026-12-23
 
 Quellenhinweise in beiden Sprachen aktualisiert. Datenquellen und Lizenzangaben bleiben erhalten.
