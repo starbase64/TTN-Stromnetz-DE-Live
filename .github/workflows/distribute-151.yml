@@ -1,0 +1,39 @@
+name: Distribute verified 1.51
+on:
+  push:
+    branches: [distribute-strom-151]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh release download v1.50 -p 'TTN-Stromnetz-DE-Live-1.50.apk' -O prev.apk
+          echo "0989970969e97d1899c06a72391eb0eb8d8ac16ddd73b142076e0777d89c18a2  prev.apk" | sha256sum -c
+          python3 - <<'PY'
+          import json,base64,lzma,pathlib
+          p=pathlib.Path
+          old=p('prev.apk').read_bytes()
+          parts=json.loads(lzma.decompress(base64.b64decode(p('update-1.51.xz.b64').read_bytes())))
+          p('app.apk').write_bytes(b''.join(bytes.fromhex(x) if isinstance(x,str) else old[x[0]:sum(x)] for x in parts))
+          PY
+          echo "6dff8d43a3a0ba6797919463586b6f2288eecaeb646a136a3712c6e644b355f1  app.apk" | sha256sum -c
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          for f in prev.apk app.apk; do "$bt/apksigner" verify --print-certs "$f" | grep 'certificate SHA-256 digest' > "$f.cert"; done
+          cmp prev.apk.cert app.apk.cert
+          "$bt/aapt" dump badging app.apk | head -1 | grep "name='de.ttn.stromnetz' versionCode='52' versionName='1.51'"
+          file=TTN-Stromnetz-DE-Live-1.51.apk
+          mv app.apk "$file"
+          sed -n '/^## v1.51 /,/^## v1.50 /p' CHANGELOG.md | sed '1d;$d' > notes
+          grep -Fx 'versionCode: 52' notes
+          gh release create v1.51 "$file" --target 7918245191944879089f962edcc00fe5cca1a641 --latest=true --title 'TTN WorldView 1.51' -F notes
+          gh release download v1.51 -p "$file" -O received.apk
+          cmp "$file" received.apk
+          gh api repos/$GITHUB_REPOSITORY/releases/latest --jq .tag_name | grep -Fx v1.51
