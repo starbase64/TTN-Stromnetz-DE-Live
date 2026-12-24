@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.49 · 2026-12-24
+
+Webcams auf der Weltkarte mit Zoomgruppen, Ortsauswahl und Führerstandsfahrten. Externe Bilder nur auf Anforderung. Die Quellen und Lizenzen stehen in der Info. Der Start mit dem rotierenden Stromnetz bleibt erhalten.
+
+World map webcams with zoom clusters, location picker and recorded train rides. External images load on request. See Info for sources and licences. The rotating power grid remains the default.
+
+versionCode: 50
+
 ## v1.48 · 2026-12-24
 
 Mars bis Neptun · „Monde · Großansicht“ mit 19 Bildkarten, Zoom, Drehung und physikalischen Daten. Monde ohne Bildkarte zeigen ein beschriftetes Kugelmodell. Die Startansicht bleibt unverändert.
