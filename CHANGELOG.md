@@ -1,5 +1,13 @@
 # Änderungsprotokoll
 
+## v1.43 · 2026-12-24
+
+Einbrennschutz mit langsamem 20-Minuten-Umlauf und sanfter Rückkehr beim Abschalten. Mehr Statistikwerte beim Zoomen, Vorrang für die Kartenmitte und vollständige Liste im Ausschnitt.
+
+Slower 20-minute screen drift and eased return. More statistics labels during zoom, center priority and a complete list for the visible area.
+
+versionCode: 44
+
 ## v1.42 · 2026-12-24
 
 Statistik mit Zoomstufen, Luftmessstationen, Ampeln Hamburg, Brückenmeldungen NL und Tiefenpunkte. Glattere Isobaren, weichere Windübergänge und korrigierte Schriftgröße im Stromfluss.
